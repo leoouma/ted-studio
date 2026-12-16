@@ -4,6 +4,17 @@ A light desktop app for creating and editing PES 2021 team files (`.ted`), built
 rules used for the Kenyan Premier League 2026/27 files. Python (tkinter) runs the interface;
 a small Rust module (`tedfast`) does the file masking and season-wide ID scans natively.
 
+## Screenshots
+
+| | |
+|---|---|
+| ![Squad editor](docs/screenshots/1_squad_editor.png) | ![Player attributes](docs/screenshots/2_player_attributes.png) |
+| **Squad editor**: players, ratings, estimated game OVR, nationality and faces | **Player attributes**: stats, positions, skills and playing style |
+| ![Lineup preview](docs/screenshots/3_lineup.png) | ![Kits and 3D preview](docs/screenshots/4_kits_3d.png) |
+| **Lineup preview** from the formation in the file | **Kits**: import PNG kits and preview them in 3D |
+| ![Team and badge](docs/screenshots/5_team_and_badge.png) | ![Batch build](docs/screenshots/6_batch_build.png) |
+| **Team & set pieces** with the club badge | **Batch build** a whole season from a roster file |
+
 ## Start it
 Double-click **Launch TED Studio.bat** (or `TedStudio.pyw`). Needs Python 3.8+ from python.org
 (it includes tkinter). Nothing else to install. The status bar says whether the Rust engine is
