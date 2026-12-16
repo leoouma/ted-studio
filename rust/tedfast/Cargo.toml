@@ -1,0 +1,19 @@
+[package]
+name = "tedfast"
+version = "1.1.0"
+edition = "2021"
+description = "Native speed-ups for TED Studio: PES 2021 .ted masking and season scans"
+
+[lib]
+name = "tedfast"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = { version = "0.23", features = ["extension-module", "abi3-py38", "generate-import-lib"] }
+sha2 = "0.10"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

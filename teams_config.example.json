@@ -1,0 +1,29 @@
+{
+  "season": "2026-27",
+  "suffix": "27",
+  "reference_folder": "Kenyan Premier League 2021-2022",
+  "output_folder": "Kenyan Premier League 2026-2027",
+  "roster": "Teams/updated roster/kpl_full_roster_2026-27.csv",
+  "registry": "player_ids_2026-27.csv",
+  "copy_ceds": true,
+  "league_cap": 73,
+  "special_players": {},
+  "manual_ids": {},
+  "manual_team_ids": {},
+  "real_details": {},
+  "shirt_names": "smart",
+  "unique_faces": false,
+  "teams": [
+    {
+      "folder": "Team A",
+      "base": "Old Team A FC",
+      "name": null,
+      "short": null,
+      "gk": 68,
+      "def": 68,
+      "mid": 69,
+      "fwd": 71,
+      "ovr": 69
+    }
+  ]
+}

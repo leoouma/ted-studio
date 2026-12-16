@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+rust/tedfast/target/
+models/
+settings.json
+teams_config.json
+*.ted
+*.ted.bak
+*.ced
+*.pdf
