@@ -2,9 +2,23 @@
 
 # TED Studio
 
-A light desktop app for creating and editing PES 2021 team files (`.ted`), built on the same
-rules used for the Kenyan Premier League 2026/27 files. Python (tkinter) runs the interface;
-a small Rust module (`tedfast`) does the file masking and season-wide ID scans natively.
+A light Windows app for creating and editing **PES 2021 team files** (`.ted`). It edits squads,
+ratings, lineups, faces, kits and badges, and can rebuild a whole league season from a roster
+spreadsheet. It was built for the Kenyan Premier League 2026/27 option files.
+
+Python (tkinter) runs the interface; a small Rust module does the heavy lifting (file masking,
+season-wide ID scans and the 3D kit preview).
+
+**Latest version: 1.5** · [Download](https://github.com/leoouma/ted-studio/releases/latest) ·
+[Changelog](CHANGELOG.md)
+
+## Contents
+- [Screenshots](#screenshots)
+- [Install and start](#install-and-start)
+- [Features](#features)
+- [Building from source](#building-from-source)
+- [Project layout](#project-layout)
+- [Not included](#not-included)
 
 ## Screenshots
 
@@ -17,113 +31,92 @@ a small Rust module (`tedfast`) does the file masking and season-wide ID scans n
 | ![Team and badge](docs/screenshots/5_team_and_badge.png) | ![Batch build](docs/screenshots/6_batch_build.png) |
 | **Team & set pieces** with the club badge | **Batch build** a whole season from a roster file |
 
-## Start it
-Double-click **TED Studio.exe**. It finds your Python 3 (python.org install, 3.8 or newer, which
-includes tkinter) and opens TED Studio without a console window; if Python is missing it says so.
-Run **Create desktop shortcut.bat** once to get a "TED Studio" shortcut with the app icon on your
-desktop. `TedStudio.pyw` still works too. The status bar says whether the Rust engine is active; if
-it can't load, the app falls back to pure Python and works the same, just slower on scans.
+## Install and start
+1. Install **Python 3.8 or newer** (64-bit) from [python.org](https://www.python.org/downloads/).
+   It includes tkinter; nothing else is required.
+2. Download `TedStudio-<version>-win64.zip` from the
+   [latest release](https://github.com/leoouma/ted-studio/releases/latest) and unzip it.
+3. Double-click **TED Studio.exe**. It finds your Python and opens the app without a console window
+   (if Python is missing it tells you). Run **Create desktop shortcut.bat** once for a desktop icon.
 
-Excel rosters (`.xlsx`) also need `pip install openpyxl`; CSV works out of the box.
+Optional: `pip install openpyxl` to read Excel (`.xlsx`) rosters; CSV works out of the box.
+The status bar shows whether the Rust engine is active; without it everything still works, just
+slower on season-wide scans, and the kit preview uses a simpler renderer.
 
-`TED Studio.exe` is a tiny Rust launcher (source in `rust/launcher`, rebuild with
-`build_launcher.bat`); the app itself is the Python code in `tedstudio/`.
+## Features
 
-## What it does
-- **Season sidebar**: opens a season folder (one folder per team) and lists every `.ted`.
-- **Squad editor**: name, shirt name, number, position, rating, age, height, weight, player ID;
-  add, duplicate, remove, reorder, sort. Ratings are the average of the stats that matter for the
-  player's position, the same measure the builder uses.
-- **Import roster**: replace a squad from a CSV/Excel roster (Player Name, Position, Jersey,
-  optional Team Name). Returning players keep their IDs and records; others reuse IDs freed from
-  the squad, then get new IDs that don't clash with the rest of the season. Squads over 40 are trimmed.
-- **Ratings**: set GK/DEF/MID/FWD targets, a team OVR (whole-squad average) and a max rating;
-  fixed ratings per player (e.g. ALPHA CHRIS ONYANGO = 75).
-- **Lineup preview**: pitch view of the starting XI, captain and set-piece takers that will be saved.
-- **Validation**: duplicate shirt numbers, numbers outside 1-99, 40-player cap, duplicate or
-  clashing player IDs across the season, missing goalkeepers/positions, empty names.
+### Squads and players
+- **Season sidebar**: open a season folder (one sub-folder per team) and pick a team.
+- **Squad editor**: name, shirt name, number, position, rating, age, height, weight, nationality,
+  stronger foot, skin tone and player ID; add, duplicate, remove, reorder and sort players.
+- **Full attributes** (double-click a player): all 25 stats with shift-all, A/B/C position ratings,
+  the 41 skill cards and 7 COM styles, playing style, form, injury resistance, weak foot and reputation.
+- **Estimated game OVR** next to TED Studio's own position-based rating.
+- **Faces**: spots players who share a face with team-mates and gives each a real, unused face from
+  the reference season or any donor folder.
+
+### Rosters and nationalities
+- **Import roster**: replace a squad from a CSV/Excel file or pasted text (Player Name, Position,
+  Jersey; optional Team Name, Nationality, Age, Height, Weight, Foot). Returning players keep their
+  IDs; new ones get IDs that don't clash with the rest of the season. Squads over 40 are trimmed.
+- **Nationalities**: ISO codes (KEN, GHA, COD…), FIFA codes (RSA, ZIM…) or country names.
+  *Only update nationalities* sets countries without touching the squad;
+  *Tools → Update nationalities for the whole season* does every team at once.
+- **Paste a squad**: a table copied from Excel or a web page, or lines like `10 John Doe CF 24`.
+
+### Ratings and lineups
+- **Ratings**: GK/DEF/MID/FWD targets, a team OVR (whole-squad average), a league maximum and fixed
+  ratings for named players.
+- **Lineup preview**: the starting XI on the pitch using the formation in the file, plus captain and
+  set-piece takers (picked automatically on save, or set by hand on the Team tab).
+
+### Club, kits and badge
+- **Team & set pieces**: stadium, coach, captain and every set-piece taker.
+- **Team badge**: shown in the header and on the Team tab; *Change badge…* or *Use this file* fixes
+  a badge the .ted can't find.
+- **Kits**: the team's 5 kit slots with PNG, colours and collar. *Import team kits…* files several
+  PNGs at once by name (p1/home, p2/away, p3/third, g1/gk) and reads the kit colours from them.
+- **3D kit preview**: the kit on a 3D player; drag to turn, wheel to zoom, preset views, sleeve
+  types, spin and save image. The model is taken from your own Okarin Kit Editor download
+  (see [Not included](#not-included)).
+
+### Season building and checks
 - **Batch build season**: rebuilds every team from its base club in the reference season plus the
-  roster file, writes the ID registry and copies the `.ced` competition files. Settings live in
-  `teams_config.json` (copy `teams_config.example.json` to start; paths are relative to the folder that holds TedStudio). Its output is byte-identical
-  to the 2026/27 files already in the season folder.
+  roster file, writes the player-ID registry and copies the `.ced` competition files. Settings are
+  in `teams_config.json` (copy `teams_config.example.json` to start; paths are relative to the
+  folder that holds TedStudio).
+- **Validation**: duplicate or out-of-range shirt numbers, the 40-player cap, duplicate or
+  clashing player IDs across the season, missing positions or names, missing kit and badge files.
+- **Tools menu**: export a team as JSON, decrypt a .ted for hex editing and encrypt it back.
+
+### Comfort
+- **Tooltips** on every button, tab, checkbox and stat chip.
 - Saving keeps a one-time `.bak` copy of the file it replaces.
 
-### Added in v1.1 (ideas borrowed from TED Tool v1.0)
-- **Faces**: shows which players share a face with team-mates (players copied from a template look
-  like twins in game) and gives each one a real, unused face from the reference season or any donor
-  folder. A player whose name matches a donor gets that exact face. The batch build can do this for
-  every new player ("Give new players their own faces").
-- **Full attributes** (double-click a player, or "Stats, skills & positions…"): all 25 stats with a
-  shift-all button, A/B/C position proficiency, the 41 skill cards and 7 COM styles, playing style,
-  form, injury resistance, weak foot usage/accuracy and reputation.
-- **Nationality, stronger foot and skin tone** in the player panel (TEditor country list).
-- **Estimated game OVR** column: PES calculates OVR itself; this is TED Tool's weighted estimate (±2-3).
-- **Team & set pieces** tab: stadium and coach names, captain and every set-piece taker.
-- **Lineup preview** now uses the formation's real pitch positions from the file.
-- **Paste a squad** (Tools menu or Import roster): a table copied from Excel or a web page, or lines
-  like "10 John Doe CF 24". Rosters may also carry Age, Height, Weight, Nationality and Foot columns.
-- **Tools menu**: export a team as JSON, decrypt a .ted for hex editing and encrypt it back.
-- Batch build follows the current builder rules (hand-checked ID matches, hand-entered real player details,
-  smart shirt names) and still reproduces the 2026/27 files byte for byte when faces are left off.
+## Building from source
+- **App**: plain Python; run `TedStudio.pyw` from a clone.
+- **Rust speed module** (`rust/tedfast`, PyO3, stable ABI for Python 3.8+): install Rust from
+  [rustup.rs](https://rustup.rs) and run `build_rust.bat`. It writes `tedstudio/native/tedfast.pyd`.
+- **Launcher** (`rust/launcher`): run `build_launcher.bat` to rebuild `TED Studio.exe`.
+- **Icon**: `python tools/make_icon.py <name>` redraws the PNG and `.ico`.
 
-### Added in v1.2 (ideas borrowed from Okarin Kit Editor 0.7.4)
-- **Kits tab**: the team's 5 kit slots (home, away, third, goalkeeper…) with their PNG, colours and
-  collar. **Import team kits…** takes several PNGs at once and files them by name (p1/home,
-  p2/away, p3/third, g1/gk); each PNG is copied next to the .ted as "<Team> p1.png" and the slot is
-  pointed at it. Shirt, shorts and sock colours are read from the PNG (click a swatch to change one).
-  **Add slot** creates a new player or goalkeeper kit; **Remove** empties a slot.
-- **3D preview**: the kit texture on a 3D player model (PES 2021 kit layout: shirt, sleeves, collar,
-  shorts, socks). Drag to turn, wheel to zoom, Front/Back/Side/¾ views, short/long/goalkeeper sleeves,
-  tight fit, Spin, and Save image. The 2D view shows the flat texture.
-- The 3D model is **not shipped** with TED Studio (it comes from the CometKIT previewer, whose terms are
-  unknown). On first use TED Studio looks for `Okarin-Kit-Editor-*.zip` (or its folder) next to the
-  TedStudio folder, in Downloads and on the Desktop, and copies `pes_kit.glb` into `TedStudio/models/`.
-  Or click **3D model…** and pick the zip or any .glb that uses the PES kit layout.
-- Rendering is done by the Rust module (about 30 ms a frame); without it a flat-shaded Python preview
-  is used.
-- Validation warns when a kit names a PNG that is not in the team folder.
+## Project layout
+| Path | What it is |
+|---|---|
+| `tedstudio/app.py` | the interface |
+| `tedstudio/tedcore.py` | .ted format: masking, players, lineup, validation, roster reading |
+| `tedstudio/batch.py` | season builder, single-team import, re-rating, nationality matching |
+| `tedstudio/fields.py` | extra player fields, countries, OVR estimate, faces |
+| `tedstudio/kits.py`, `kitsui.py` | kit slots, PNG textures, 3D model and the Kits tab |
+| `tedstudio/tooltips.py` | hover tooltips (all texts in one table) |
+| `tedstudio/assets/` | app icon and the Kenya logos |
+| `rust/tedfast/`, `rust/launcher/` | Rust speed module and the exe launcher |
+| `tools/`, `docs-src/` | icon generator and the PDF guide builder |
 
-### Added in v1.5
-- **Tooltips**: hover over any button, tab, checkbox, stat chip, the badge or the kit controls to see
-  what it does (texts in `tedstudio/tooltips.py`).
-
-### Added in v1.4
-- **TED Studio.exe** starts the app (no console window, finds your Python, explains if it's missing);
-  **Create desktop shortcut.bat** puts a TED Studio shortcut on the desktop.
-- New **app icon** (window, taskbar, dialogs and the exe).
-- **Magical Kenya** and **Made in Kenya** logos at the bottom right; the status bar now always stays
-  visible on small screens.
-
-### Added in v1.3
-- **Nationality from a roster CSV**: Import roster reads a Nationality (or Country) column with ISO codes
-  (KEN, GHA, COD, COG, CIV…), FIFA codes (RSA, ZIM, TAN…) or country names. The preview lists each
-  player's country. Tick **Only update nationalities** to keep the squad and just set countries
-  (players matched by name). **Tools → Update nationalities for the whole season…** does every team in
-  the season folder at once (saves each changed file, with a one-time .bak; the open team is left for
-  you to save).
-- **Team badge**: the club logo shows next to the team name and, larger, on the Team & set pieces tab.
-  If the .ted names an emblem file that isn't in the team folder, the likeliest logo PNG there is shown
-  and **Use this file** points the .ted at it; **Change badge…** copies a new PNG in. Validation warns
-  about a missing badge file.
-
-## Rust module
-Source is in `rust/tedfast` (PyO3, stable ABI, works with any Python 3.8+). The shipped
-`tedstudio/native/tedfast.pyd` is prebuilt for 64-bit Windows. To rebuild, install Rust and
-run `build_rust.bat`.
-
-## Files
-- `tedstudio/tedcore.py`: .ted format (mask/unmask, players, lineup, validation, roster reading)
-- `tedstudio/batch.py`: season batch builder, single-team import and re-rating
-- `tedstudio/fields.py`: extra fields, nationalities, OVR estimate and faces
-- `tedstudio/kits.py`: kit slots, PNG textures, 3D model loading and rendering
-- `tedstudio/kitsui.py`: the Kits tab
-- `tedstudio/tooltips.py`: hover tooltips (texts in one table, easy to edit)
-- `tedstudio/app.py`: the interface
-- `tedstudio/assets/`: the app icon (`icon.ico` for Windows, PNGs for the window); `tools/make_icon.py` redraws it
-
-## Not included in this repository
-- Game data (.ted/.ced files, rosters, kit and badge PNGs) and the season settings file `teams_config.json`.
-- The 3D kit model: TED Studio extracts `pes_kit.glb` from your own Okarin Kit Editor download at run time.
-- The PDF user guide (built by `docs-src/build_guide.py` from screenshots).
+## Not included
+- Game data (.ted/.ced files, rosters, kit and badge PNGs) and your own `teams_config.json`.
+- The 3D kit model: TED Studio extracts `pes_kit.glb` from your own Okarin Kit Editor download
+  (zip or folder next to TedStudio, in Downloads or on the Desktop), or pick it with *3D model…*.
+- The PDF user guide (built by `docs-src/build_guide.py`).
 
 TED Studio is an unofficial fan tool and is not affiliated with Konami.
