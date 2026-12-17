@@ -243,6 +243,17 @@ class App(tk.Tk):
         tb.pack(side='left')
         ttk.Label(tb, text='TED Studio', style='Brand.TLabel').pack(anchor='w')
         ttk.Label(tb, text='PES 2021 team file editor & builder', style='BrandSub.TLabel').pack(anchor='w')
+        self._brand_logos = []
+        hi = self.winfo_fpixels('1i') > 120
+        for i, f in enumerate(('magical_kenya', 'made_in_kenya')):
+            try:
+                img = tk.PhotoImage(master=self, file=os.path.join(ASSETS, f + ('@2x' if hi else '') + '.png'))
+            except Exception:
+                continue
+            if not self._brand_logos:
+                tk.Frame(brand, bg=BORDER, width=1, height=34).pack(side='left', padx=(18, 14))
+            self._brand_logos.append(img)
+            tk.Label(brand, image=img, bg=CARD, bd=0).pack(side='left', padx=(0, 10))
         acts = ttk.Frame(top, style='Bar.TFrame')
         acts.pack(side='right', padx=18)
         ttk.Button(acts, text='Batch build season…', style='Accent.TButton', command=self.open_batch).pack(side='right', padx=(8, 0))

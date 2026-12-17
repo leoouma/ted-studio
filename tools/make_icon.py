@@ -1,6 +1,6 @@
-"""Draws the TED Studio icon: a white jersey with a green T on a green pitch tile."""
+"""Draws the TED Studio icon: a white jersey with a rounded green T on a green pitch tile.\n\nUsage: python make_icon.py OUT_BASENAME  (writes .png, _256.png and .ico)\n"""
 import sys
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 S = 1024
 SS = 2
@@ -41,29 +41,42 @@ def jersey_points():
     return [(x * W, y * W) for x, y in p]
 
 
+def rounded(mask, r):
+    """Round every corner of a shape mask (blur + threshold), keeping edges smooth."""
+    m = mask.filter(ImageFilter.GaussianBlur(r))
+    return m.point(lambda v: 255 if v > 127 else 0).filter(ImageFilter.GaussianBlur(1.2 * SS))
+
+
+def t_mask():
+    """A bold T with rounded corners: a crossbar and a stem, each a rounded rectangle."""
+    m = Image.new('L', (W, W), 0)
+    d = ImageDraw.Draw(m)
+    r = int(0.035 * W)
+    d.rounded_rectangle([0.335 * W, 0.385 * W, 0.665 * W, 0.475 * W], radius=r, fill=255)
+    d.rounded_rectangle([0.455 * W, 0.385 * W, 0.545 * W, 0.735 * W], radius=r, fill=255)
+    # soften the inner corners where bar meets stem
+    return rounded(m, 0.012 * W)
+
+
 def draw():
     img = tile()
-    pts = jersey_points()
+    jm = Image.new('L', (W, W), 0)
+    ImageDraw.Draw(jm).polygon(jersey_points(), fill=255)
+    jm = rounded(jm, 0.022 * W)
     # soft shadow
     sh = Image.new('L', (W, W), 0)
-    ImageDraw.Draw(sh).polygon([(x, y + 22 * SS) for x, y in pts], fill=110)
-    sh = sh.filter(ImageFilter.GaussianBlur(26 * SS))
+    sh.paste(jm, (0, int(22 * SS)))
+    sh = sh.point(lambda v: v * 110 // 255).filter(ImageFilter.GaussianBlur(26 * SS))
     img = Image.composite(Image.new('RGBA', (W, W), (0, 40, 30, 255)), img, sh)
-    d = ImageDraw.Draw(img)
-    d.polygon(pts, fill=(255, 255, 255, 255))
-    # collar
-    d.line([(0.44 * W, 0.17 * W), (0.50 * W, 0.24 * W), (0.56 * W, 0.17 * W)], fill=(210, 236, 229, 255), width=16 * SS)
-    # sleeve cuffs
-    d.line([(0.86 * W, 0.31 * W), (0.79 * W, 0.47 * W)], fill=(14, 124, 102, 255), width=20 * SS)
-    d.line([(0.14 * W, 0.31 * W), (0.21 * W, 0.47 * W)], fill=(14, 124, 102, 255), width=20 * SS)
+    img = Image.composite(Image.new('RGBA', (W, W), (255, 255, 255, 255)), img, jm)
+    # V-neck collar, kept inside the shirt
+    cm = Image.new('L', (W, W), 0)
+    ImageDraw.Draw(cm).line([(0.43 * W, 0.17 * W), (0.50 * W, 0.245 * W), (0.57 * W, 0.17 * W)], fill=255,
+                            width=18 * SS, joint='curve')
+    cm = ImageChops.multiply(cm, jm)
+    img = Image.composite(Image.new('RGBA', (W, W), (196, 230, 220, 255)), img, cm)
     # the T
-    try:
-        f = ImageFont.truetype(sys.argv[2] if len(sys.argv) > 2 else 'DejaVuSans-Bold.ttf', int(0.40 * W))
-    except OSError:
-        f = ImageFont.load_default()
-    box = d.textbbox((0, 0), 'T', font=f)
-    tw, th = box[2] - box[0], box[3] - box[1]
-    d.text((W / 2 - tw / 2 - box[0], 0.555 * W - th / 2 - box[1]), 'T', font=f, fill=(14, 124, 102, 255))
+    img = Image.composite(Image.new('RGBA', (W, W), (14, 124, 102, 255)), img, t_mask())
     return img.resize((S, S), Image.LANCZOS)
 
 
