@@ -83,11 +83,14 @@ Excel rosters (`.xlsx`) also need `pip install openpyxl`; CSV works out of the b
   is used.
 - Validation warns when a kit names a PNG that is not in the team folder.
 
+### Added in v1.5
+- **Tooltips**: hover over any button, tab, checkbox, stat chip, the badge or the kit controls to see
+  what it does (texts in `tedstudio/tooltips.py`).
+
 ### Added in v1.4
 - **TED Studio.exe** starts the app (no console window, finds your Python, explains if it's missing);
   **Create desktop shortcut.bat** puts a TED Studio shortcut on the desktop.
 - New **app icon** (window, taskbar, dialogs and the exe).
-- **Tooltips**: hover over any button, tab, checkbox or stat chip to see what it does.
 - **Magical Kenya** and **Made in Kenya** logos at the bottom right; the status bar now always stays
   visible on small screens.
 
