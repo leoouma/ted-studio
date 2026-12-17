@@ -18,6 +18,7 @@ from . import kitsui
 APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT_DIR = os.path.dirname(APP_DIR)
 CONFIG_PATH = os.path.join(APP_DIR, 'teams_config.json')
+ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'assets')
 SETTINGS_PATH = os.path.join(APP_DIR, 'settings.json')
 
 # ---------------------------------------------------------------- palette
@@ -183,6 +184,7 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title('TED Studio')
+        self._set_icon()
         sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
         self.geometry('%dx%d+%d+%d' % (min(1360, sw - 40), min(860, sh - 80), max(0, (sw - min(1360, sw - 40)) // 2), 10))
         self.minsize(1080, 660)
@@ -207,6 +209,20 @@ class App(tk.Tk):
             self.open_season(start)
         self.render_team()
 
+    def _set_icon(self):
+        """Window, taskbar and Alt-Tab icon (dialogs inherit it)."""
+        try:
+            self._icon_imgs = [tk.PhotoImage(master=self, file=os.path.join(ASSETS, f))
+                               for f in ('icon_256.png', 'icon_48.png', 'icon_32.png')]
+            self.iconphoto(True, *self._icon_imgs)
+        except Exception:
+            pass
+        if sys.platform == 'win32':
+            try:
+                self.iconbitmap(default=os.path.join(ASSETS, 'icon.ico'))
+            except Exception:
+                pass
+
     # ------------------------------------------------------------ layout
     def _build(self):
         top = ttk.Frame(self, style='Bar.TFrame')
@@ -214,9 +230,14 @@ class App(tk.Tk):
         tk.Frame(self, bg=BORDER, height=1).pack(fill='x')
         brand = ttk.Frame(top, style='Bar.TFrame')
         brand.pack(side='left', padx=18, pady=7)
-        logo = tk.Canvas(brand, width=30, height=30, bg=CARD, highlightthickness=0)
-        logo.create_oval(2, 2, 28, 28, fill=ACCENT, outline='')
-        logo.create_text(15, 15, text='T', fill='white', font=(FONT_SB, 12))
+        try:
+            self._logo_img = tk.PhotoImage(master=self, file=os.path.join(
+                ASSETS, 'icon_48.png' if self.winfo_fpixels('1i') > 120 else 'icon_32.png'))
+            logo = tk.Label(brand, image=self._logo_img, bg=CARD, bd=0)
+        except Exception:
+            logo = tk.Canvas(brand, width=30, height=30, bg=CARD, highlightthickness=0)
+            logo.create_oval(2, 2, 28, 28, fill=ACCENT, outline='')
+            logo.create_text(15, 15, text='T', fill='white', font=(FONT_SB, 12))
         logo.pack(side='left', padx=(0, 10))
         tb = ttk.Frame(brand, style='Bar.TFrame')
         tb.pack(side='left')
@@ -2093,6 +2114,12 @@ def main():
         try:
             import ctypes
             ctypes.windll.shcore.SetProcessDpiAwareness(1)
+        except Exception:
+            pass
+        try:
+            # own taskbar button and icon, not the Python one
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('TEDStudio.App.1')
         except Exception:
             pass
     app = App()

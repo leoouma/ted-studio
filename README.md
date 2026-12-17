@@ -1,3 +1,5 @@
+<img src="docs/icon.png" width="96" align="right" alt="TED Studio icon">
+
 # TED Studio
 
 A light desktop app for creating and editing PES 2021 team files (`.ted`), built on the same
@@ -16,7 +18,8 @@ a small Rust module (`tedfast`) does the file masking and season-wide ID scans n
 | **Team & set pieces** with the club badge | **Batch build** a whole season from a roster file |
 
 ## Start it
-Double-click **Launch TED Studio.bat** (or `TedStudio.pyw`). Needs Python 3.8+ from python.org
+Double-click **Launch TED Studio.bat** (or `TedStudio.pyw`). Run **Create desktop shortcut.bat** once to get a
+"TED Studio" shortcut with the app icon on your desktop. Needs Python 3.8+ from python.org
 (it includes tkinter). Nothing else to install. The status bar says whether the Rust engine is
 active; if it can't load, the app falls back to pure Python and works the same, just slower on scans.
 
@@ -100,6 +103,7 @@ run `build_rust.bat`.
 - `tedstudio/kits.py`: kit slots, PNG textures, 3D model loading and rendering
 - `tedstudio/kitsui.py`: the Kits tab
 - `tedstudio/app.py`: the interface
+- `tedstudio/assets/`: the app icon (`icon.ico` for Windows, PNGs for the window); `tools/make_icon.py` redraws it
 
 ## Not included in this repository
 - Game data (.ted/.ced files, rosters, kit and badge PNGs) and the season settings file `teams_config.json`.
