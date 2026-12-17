@@ -243,17 +243,6 @@ class App(tk.Tk):
         tb.pack(side='left')
         ttk.Label(tb, text='TED Studio', style='Brand.TLabel').pack(anchor='w')
         ttk.Label(tb, text='PES 2021 team file editor & builder', style='BrandSub.TLabel').pack(anchor='w')
-        self._brand_logos = []
-        hi = self.winfo_fpixels('1i') > 120
-        for i, f in enumerate(('magical_kenya', 'made_in_kenya')):
-            try:
-                img = tk.PhotoImage(master=self, file=os.path.join(ASSETS, f + ('@2x' if hi else '') + '.png'))
-            except Exception:
-                continue
-            if not self._brand_logos:
-                tk.Frame(brand, bg=BORDER, width=1, height=34).pack(side='left', padx=(18, 14))
-            self._brand_logos.append(img)
-            tk.Label(brand, image=img, bg=CARD, bd=0).pack(side='left', padx=(0, 10))
         acts = ttk.Frame(top, style='Bar.TFrame')
         acts.pack(side='right', padx=18)
         ttk.Button(acts, text='Batch build season…', style='Accent.TButton', command=self.open_batch).pack(side='right', padx=(8, 0))
@@ -273,6 +262,7 @@ class App(tk.Tk):
 
         body = ttk.Frame(self)
         body.pack(fill='both', expand=True)
+        self._body = body
 
         # sidebar
         side = ttk.Frame(body, style='Card.TFrame', width=260)
@@ -372,8 +362,20 @@ class App(tk.Tk):
             CARD=CARD, BORDER=BORDER, TEXT=TEXT, MUTED=MUTED, SUBTLE=SUBTLE, ACCENT=ACCENT, ACCENT_L=ACCENT_L,
             WARN=WARN, ERR=ERR, OK=OK, FONT=FONT))
 
-        tk.Frame(self, bg=BORDER, height=1).pack(fill='x', side='bottom')
-        ttk.Label(self, textvariable=self.status, style='Status.TLabel', anchor='w').pack(fill='x', side='bottom')
+        foot = tk.Frame(self, bg=CARD)
+        foot.pack(fill='x', side='bottom', before=self._body)
+        tk.Frame(self, bg=BORDER, height=1).pack(fill='x', side='bottom', before=self._body)
+        # Magical Kenya and Made in Kenya, bottom right
+        self._foot_logos = []
+        hi = self.winfo_fpixels('1i') > 120
+        for f in ('made_in_kenya', 'magical_kenya'):
+            try:
+                img = tk.PhotoImage(master=self, file=os.path.join(ASSETS, f + ('@2x' if hi else '') + '.png'))
+            except Exception:
+                continue
+            self._foot_logos.append(img)
+            tk.Label(foot, image=img, bg=CARD, bd=0).pack(side='right', padx=(0, 12), pady=3)
+        ttk.Label(foot, textvariable=self.status, style='Status.TLabel', anchor='w').pack(side='left', fill='x', expand=True)
 
     def _placeholder(self, entry, var, text):
         def show(_=None):
