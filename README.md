@@ -83,6 +83,13 @@ Excel rosters (`.xlsx`) also need `pip install openpyxl`; CSV works out of the b
   is used.
 - Validation warns when a kit names a PNG that is not in the team folder.
 
+### Added in v1.4
+- **TED Studio.exe** starts the app (no console window, finds your Python, explains if it's missing);
+  **Create desktop shortcut.bat** puts a TED Studio shortcut on the desktop.
+- New **app icon** (window, taskbar, dialogs and the exe).
+- **Magical Kenya** and **Made in Kenya** logos at the bottom right; the status bar now always stays
+  visible on small screens.
+
 ### Added in v1.3
 - **Nationality from a roster CSV**: Import roster reads a Nationality (or Country) column with ISO codes
   (KEN, GHA, COD, COG, CIV…), FIFA codes (RSA, ZIM, TAN…) or country names. The preview lists each
