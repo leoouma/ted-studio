@@ -7,6 +7,7 @@ from tkinter import ttk, filedialog, messagebox, colorchooser
 
 from . import kits as K
 from . import tedcore as tc
+from . import tooltips as TT
 
 PART_LABELS = (('shirt', 'Shirt'), ('short', 'Shorts'), ('sock', 'Socks'))
 VIEWS = {'Front': (0.0, 0.08), 'Back': (math.pi, 0.08), 'Side': (1.25, 0.05), '¾': (0.6, 0.12)}
@@ -63,6 +64,7 @@ class KitsTab:
         self.tree.tag_configure('empty', foreground=p['SUBTLE'])
         self.tree.pack(fill='x')
         self.tree.bind('<<TreeviewSelect>>', self.on_select)
+        TT.tip(self.tree, 'The team\'s kit slots. Click one to edit and preview it.')
 
         ed = ttk.LabelFrame(left, text='SELECTED KIT', padding=(12, 8))
         ed.pack(fill='x', pady=(10, 0))
@@ -74,6 +76,7 @@ class KitsTab:
         self.b_auto = ttk.Button(b2, text='Colours from PNG', command=self.auto_colours)
         self.b_auto.pack(side='left', padx=6)
         self.b_del = ttk.Button(b2, text='Remove', style='Danger.TButton', command=self.remove)
+        TT.tip(self.b_del, 'Empty the selected kit slot. The PNG file stays in the folder.')
         self.b_del.pack(side='left')
         self.swatches = {}
         sw = ttk.Frame(ed, style='Card.TFrame')
@@ -84,11 +87,13 @@ class KitsTab:
                           highlightbackground=p['BORDER'], cursor='hand2')
             c.grid(row=1, column=i, sticky='w', padx=(0, 14))
             c.bind('<Button-1>', lambda e, k=k: self.pick_colour(k))
+            TT.tip(c, 'Click to choose the %s colour the game uses for menus and kit clashes.' % lbl.lower())
             self.swatches[k] = c
         ttk.Label(sw, text='Collar', style='Muted.TLabel').grid(row=0, column=3, sticky='w')
         self.v_collar = tk.StringVar()
         sp = ttk.Spinbox(sw, from_=1, to=16, width=4, textvariable=self.v_collar, command=self.set_collar)
         sp.grid(row=1, column=3, sticky='w')
+        TT.tip(sp, 'Collar model used in the game (1-16).')
         sp.bind('<Return>', lambda e: self.set_collar())
         sp.bind('<FocusOut>', lambda e: self.set_collar())
 
@@ -104,6 +109,7 @@ class KitsTab:
                           values=('Auto', 'Short sleeves', 'Long sleeves', 'Goalkeeper'))
         cb.pack(side='right', padx=(6, 10))
         cb.bind('<<ComboboxSelected>>', lambda e: self.redraw(rebuild=True))
+        TT.tip(cb, 'Sleeves on the 3D model. Auto: goalkeeper sleeves for goalkeeper kits, short otherwise.')
         self.v_tight = tk.BooleanVar(value=False)
         ttk.Checkbutton(bar, text='Tight', variable=self.v_tight, command=lambda: self.redraw(rebuild=True)).pack(side='right')
         vb = ttk.Frame(right, style='Card.TFrame')
@@ -116,6 +122,7 @@ class KitsTab:
         self.cv = tk.Canvas(holder, bg='#F6F7F9', highlightthickness=0, cursor='fleur')
         self.cv.pack(fill='both', expand=True, padx=1, pady=1)
         self.cv.bind('<Configure>', lambda e: self.redraw())
+        TT.tip(self.cv, 'Drag to turn the player, mouse wheel to zoom.')
         self.cv.bind('<ButtonPress-1>', self._press)
         self.cv.bind('<B1-Motion>', self._motion)
         self.cv.bind('<ButtonRelease-1>', self._release)

@@ -14,6 +14,7 @@ from .tedcore import (NATIVE, Ted, Player, POS, POSG, GROUP_NAMES, MAX_PLAYERS, 
 from . import batch
 from . import fields as F
 from . import kitsui
+from . import tooltips as TT
 
 APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT_DIR = os.path.dirname(APP_DIR)
@@ -155,6 +156,15 @@ def card(parent, **kw):
     return outer, inner
 
 
+CHIP_TIPS = {
+    'n': 'Players in the squad. A PES 2021 team holds at most 40.',
+    'OVR': 'Team rating: the average rating of the whole squad (all positions).',
+    'G': 'Average rating of the goalkeepers.', 'D': 'Average rating of the defenders.',
+    'M': 'Average rating of the midfielders.', 'F': 'Average rating of the forwards.',
+    'v': 'Result of the checks. Open the Validation tab for details.',
+}
+
+
 class StatChip(tk.Frame):
     def __init__(self, parent, label, color=TEXT):
         super().__init__(parent, bg=CARD, highlightthickness=1, highlightbackground=BORDER, bd=0)
@@ -191,6 +201,7 @@ class App(tk.Tk):
         if sh < 820 and sys.platform == 'win32':
             self.state('zoomed')
         setup_style(self)
+        TT.install(self)
         self.settings = load_settings()
         self.cfg = load_cfg()
         self.team = None
@@ -286,6 +297,8 @@ class App(tk.Tk):
         self.side_tree.pack(side='left', fill='both', expand=True)
         sb.pack(side='right', fill='y')
         self.side_tree.bind('<<TreeviewSelect>>', self.on_side_select)
+        TT.tip(self.side_tree, 'Teams in the season folder. Click one to open it.')
+        TT.tip(fe, 'Type part of a team name to filter the list.')
         self.side_count = ttk.Label(side, text='', style='Muted.TLabel')
         self.side_count.pack(anchor='w', padx=16, pady=10)
 
@@ -300,6 +313,7 @@ class App(tk.Tk):
         self.badge_lbl = tk.Label(row, bg=CARD, bd=0, cursor='hand2')
         self.badge_lbl.grid(row=0, column=0, rowspan=2, sticky='w', padx=(0, 12))
         self.badge_lbl.bind('<Button-1>', lambda e: self.nb.select(self.tab_team))
+        TT.tip(self.badge_lbl, 'Club badge. Click to change it on the Team & set pieces tab.')
         self._badge_img = None
         row.columnconfigure(1, weight=1)
         self.team_title = ttk.Label(row, text='No team loaded', style='Title.TLabel')
@@ -333,6 +347,8 @@ class App(tk.Tk):
         for k, lbl in [('n', 'Players'), ('OVR', 'Team OVR'), ('G', 'GK'), ('D', 'DEF'),
                        ('M', 'MID'), ('F', 'FWD'), ('v', 'Checks')]:
             c = StatChip(f2, lbl)
+            for w in (c, c.cap, c.val):
+                TT.tip(w, CHIP_TIPS[k])
             c.pack(side='left', fill='x', expand=True, padx=(0, 8) if k != 'v' else 0)
             self.chips[k] = c
         self.nb = ttk.Notebook(main)
@@ -374,7 +390,9 @@ class App(tk.Tk):
             except Exception:
                 continue
             self._foot_logos.append(img)
-            tk.Label(foot, image=img, bg=CARD, bd=0).pack(side='right', padx=(0, 12), pady=3)
+            lg = tk.Label(foot, image=img, bg=CARD, bd=0)
+            lg.pack(side='right', padx=(0, 12), pady=3)
+            TT.tip(lg, 'Made in Kenya' if f == 'made_in_kenya' else 'Magical Kenya')
         ttk.Label(foot, textvariable=self.status, style='Status.TLabel', anchor='w').pack(side='left', fill='x', expand=True)
 
     def _placeholder(self, entry, var, text):

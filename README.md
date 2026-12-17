@@ -87,6 +87,7 @@ Excel rosters (`.xlsx`) also need `pip install openpyxl`; CSV works out of the b
 - **TED Studio.exe** starts the app (no console window, finds your Python, explains if it's missing);
   **Create desktop shortcut.bat** puts a TED Studio shortcut on the desktop.
 - New **app icon** (window, taskbar, dialogs and the exe).
+- **Tooltips**: hover over any button, tab, checkbox or stat chip to see what it does.
 - **Magical Kenya** and **Made in Kenya** logos at the bottom right; the status bar now always stays
   visible on small screens.
 
@@ -113,6 +114,7 @@ run `build_rust.bat`.
 - `tedstudio/fields.py`: extra fields, nationalities, OVR estimate and faces
 - `tedstudio/kits.py`: kit slots, PNG textures, 3D model loading and rendering
 - `tedstudio/kitsui.py`: the Kits tab
+- `tedstudio/tooltips.py`: hover tooltips (texts in one table, easy to edit)
 - `tedstudio/app.py`: the interface
 - `tedstudio/assets/`: the app icon (`icon.ico` for Windows, PNGs for the window); `tools/make_icon.py` redraws it
 
