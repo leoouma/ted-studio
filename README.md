@@ -10,11 +10,12 @@ Python (tkinter) runs the interface; a small Rust module does the heavy lifting 
 season-wide ID scans and the 3D kit preview).
 
 **Latest version: 1.5** · [Download](https://github.com/leoouma/ted-studio/releases/latest) ·
-[Changelog](CHANGELOG.md)
+[User guide (PDF)](docs/TED-Studio-User-Guide.pdf) · [Changelog](CHANGELOG.md)
 
 ## Contents
 - [Screenshots](#screenshots)
 - [Install and start](#install-and-start)
+- [User guide](#user-guide)
 - [Features](#features)
 - [Building from source](#building-from-source)
 - [Project layout](#project-layout)
@@ -42,6 +43,12 @@ season-wide ID scans and the 3D kit preview).
 Optional: `pip install openpyxl` to read Excel (`.xlsx`) rosters; CSV works out of the box.
 The status bar shows whether the Rust engine is active; without it everything still works, just
 slower on season-wide scans, and the kit preview uses a simpler renderer.
+
+## User guide
+The [TED Studio User Guide (PDF, 30 pages)](docs/TED-Studio-User-Guide.pdf) walks through every
+screen and button with screenshots: installing, the squad editor, ratings, faces, kits and the
+3D preview, badges and nationalities, batch-building a season, workflows and troubleshooting.
+It is rebuilt with `docs-src/build_guide.py`.
 
 ## Features
 
@@ -112,11 +119,11 @@ slower on season-wide scans, and the kit preview uses a simpler renderer.
 | `tedstudio/assets/` | app icon and the Kenya logos |
 | `rust/tedfast/`, `rust/launcher/` | Rust speed module and the exe launcher |
 | `tools/`, `docs-src/` | icon generator and the PDF guide builder |
+| `docs/` | user guide PDF, screenshots and icon |
 
 ## Not included
 - Game data (.ted/.ced files, rosters, kit and badge PNGs) and your own `teams_config.json`.
 - The 3D kit model: TED Studio extracts `pes_kit.glb` from your own Okarin Kit Editor download
   (zip or folder next to TedStudio, in Downloads or on the Desktop), or pick it with *3D model…*.
-- The PDF user guide (built by `docs-src/build_guide.py`).
 
 TED Studio is an unofficial fan tool and is not affiliated with Konami.

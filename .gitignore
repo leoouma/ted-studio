@@ -9,3 +9,4 @@ teams_config.json
 *.ced
 *.pdf
 rust/launcher/target/
+!docs/*.pdf

@@ -23,8 +23,10 @@ registerFontFamily('Sans', normal='Sans', bold='Sans-Bold', italic='Sans-Oblique
 ACC = colors.HexColor('#0E7C66'); ACC_L = colors.HexColor('#E5F3EF'); TXT = colors.HexColor('#161A23')
 MUT = colors.HexColor('#6B7280'); BRD = colors.HexColor('#E3E6EE'); WARNC = colors.HexColor('#B45309')
 WARN_L = colors.HexColor('#FEF3E2')
-SHOTS = '/tmp/shots/'
-OUT = '/mnt/project-files/KPL Squads/TedStudio/TED Studio User Guide.pdf'
+SHOTS = '/tmp/shots15/'
+VERSION = '1.5'
+ICON = '/home/user/app/TedStudio/tedstudio/assets/icon_256.png'
+OUT = '/home/user/guide/out/TED Studio User Guide.pdf'
 
 ss = {}
 ss['body'] = ParagraphStyle('body', fontName='Sans', fontSize=9.6, leading=14.2, textColor=TXT, spaceAfter=6)
@@ -46,7 +48,7 @@ W = A4[0] - 40 * mm
 class Doc(BaseDocTemplate):
     def __init__(self, fn):
         super().__init__(fn, pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm, topMargin=20 * mm,
-                         bottomMargin=18 * mm, title='TED Studio 1.3 — User Guide', author='TED Studio',
+                         bottomMargin=18 * mm, title='TED Studio %s — User Guide' % VERSION, author='TED Studio',
                          subject='PES 2021 team file editor and builder')
         fr = Frame(self.leftMargin, self.bottomMargin, self.width, self.height, id='f')
         self.addPageTemplates([PageTemplate('cover', [fr], onPage=self.cover_bg),
@@ -56,16 +58,12 @@ class Doc(BaseDocTemplate):
         c.saveState()
         c.setFillColor(ACC)
         c.rect(0, A4[1] - 118 * mm, A4[0], 118 * mm, fill=1, stroke=0)
-        c.setFillColor(colors.white)
-        c.circle(28 * mm, A4[1] - 34 * mm, 9 * mm, fill=1, stroke=0)
-        c.setFillColor(ACC)
-        c.setFont('Sans-Bold', 20)
-        c.drawCentredString(28 * mm, A4[1] - 37 * mm, 'T')
+        c.drawImage(ICON, 20 * mm, A4[1] - 50 * mm, 24 * mm, 24 * mm, mask='auto')
         c.setFillColor(colors.white)
         c.setFont('Sans-Bold', 34)
         c.drawString(20 * mm, A4[1] - 72 * mm, 'TED Studio')
         c.setFont('Sans', 15)
-        c.drawString(20 * mm, A4[1] - 84 * mm, 'User Guide  ·  version 1.3')
+        c.drawString(20 * mm, A4[1] - 84 * mm, 'User Guide  ·  version %s' % VERSION)
         c.setFont('Sans', 10.5)
         c.drawString(20 * mm, A4[1] - 96 * mm, 'Create, edit and batch-build PES 2021 team files (.ted)')
         c.drawString(20 * mm, A4[1] - 102 * mm, 'Built for the Kenyan Premier League 2026/27 option files')
@@ -81,7 +79,7 @@ class Doc(BaseDocTemplate):
         c.line(20 * mm, A4[1] - 13 * mm, A4[0] - 20 * mm, A4[1] - 13 * mm)
         c.setFont('Sans', 7.8)
         c.setFillColor(MUT)
-        c.drawString(20 * mm, A4[1] - 11 * mm, 'TED Studio 1.3  ·  User Guide')
+        c.drawString(20 * mm, A4[1] - 11 * mm, 'TED Studio %s  ·  User Guide' % VERSION)
         c.drawRightString(A4[0] - 20 * mm, 10 * mm, 'Page %d' % d.page)
         c.setFillColor(ACC)
         c.rect(20 * mm, 9.2 * mm, 8 * mm, 1.6 * mm, fill=1, stroke=0)
@@ -216,12 +214,23 @@ B(['Opens a whole season folder and lists every team file in it.',
    'Previews the starting XI on a pitch and picks captain and set-piece takers.',
    'Checks a team for problems before you save (duplicate shirt numbers, ID clashes, squad size and more).',
    'Batch-builds a whole season and writes the player ID registry and competition files.',
+   'Imports PNG kits into the team\'s kit slots and shows them on a 3D player.',
+   'Shows the club badge and sets nationalities from a roster file, for one team or the whole season.',
+   'Explains every button: hover over a button, tab or chip to see what it does.',
    'Exports teams to CSV or JSON and can decrypt or encrypt a .ted for hex editing.'])
 H2('Engines: Python and Rust')
 P('The interface is written in Python (tkinter, included with Python). A small Rust module called '
   '<b>tedfast</b> does the scrambling and the season-wide player-ID scans natively, which is about 35 times faster '
   'for scans. If the Rust module cannot load on a PC, TED Studio falls back to pure Python and works the same way. '
   'The status bar at the bottom of the window says which engine is active.')
+H2('New in this version')
+TBL([['Version', 'What changed'],
+     ['1.5', 'Tooltips: hover over any button, tab, checkbox, stat chip, the badge or a kit control to see what it does.'],
+     ['1.4', '<b>TED Studio.exe</b> starts the program (no console window); <b>Create desktop shortcut.bat</b>; a new '
+             'app icon; Magical Kenya and Made in Kenya logos at the bottom right; the status bar stays visible on small screens.'],
+     ['1.3', 'Nationalities from a roster file (one team or the whole season) and the team badge preview.']],
+    [0.14, 0.86])
+P('The full list of changes since 1.0 is in the appendix (Version history).')
 
 # ================================================================ 2 install
 H1('Installing and starting')
@@ -236,21 +245,29 @@ H2('Folder layout')
 P('TED Studio lives in <b>KPL Squads\\TedStudio</b>. All paths in its settings are relative to the '
   '<b>KPL Squads</b> folder, so the whole folder can be moved or copied to another PC.')
 TBL([['Path', 'What it is'],
-     ['Launch TED Studio.bat', 'Double-click to start the program without a console window.'],
-     ['TedStudio.pyw', 'The same launcher for people who prefer to start Python files directly.'],
+     ['TED Studio.exe', 'Double-click to start the program. It finds Python by itself and opens no console window.'],
+     ['Create desktop shortcut.bat', 'Run once to put a TED Studio shortcut (with the app icon) on your desktop.'],
+     ['TedStudio.pyw', 'Starts the program from Python directly, if you prefer that to the .exe.'],
      ['teams_config.json', 'Batch-build settings: folders, roster file, per-team targets, fixed ratings, forced IDs.'],
      ['settings.json', 'Created on first run: last season folder, auto-pick choice, donor folder.'],
      ['tedstudio\\', 'The program: tedcore.py (file format), fields.py (extra fields, faces), batch.py, app.py.'],
      ['tedstudio\\native\\tedfast.pyd', 'The prebuilt Rust module for 64-bit Windows.'],
+     ['tedstudio\\assets\\', 'The app icon and the Magical Kenya and Made in Kenya logos.'],
      ['rust\\tedfast\\', 'Source code of the Rust module; build_rust.bat rebuilds it.'],
-     ['README.md / this guide', 'Documentation.']],
+     ['rust\\launcher\\', 'Source code of TED Studio.exe; build_launcher.bat rebuilds it.'],
+     ['README.md, CHANGELOG.md, this guide', 'Documentation and the list of changes in each version.']],
     [0.36, 0.64])
 H2('Starting the program')
 N(['Open <b>KPL Squads\\TedStudio</b>.',
-   'Double-click <b>Launch TED Studio.bat</b>. If Windows asks how to open it, choose Python.',
+   'Double-click <b>TED Studio.exe</b>. The first time, Windows SmartScreen may warn that the program is not '
+   'signed: choose <i>More info</i>, then <i>Run anyway</i>. If Python is missing, a message says where to get it.',
+   'Optional: double-click <b>Create desktop shortcut.bat</b> once to start TED Studio from the desktop. You can also '
+   'pin the running program to the taskbar.',
    'On first start TED Studio opens the output season folder named in teams_config.json '
    '(Kenyan Premier League 2026-2027). Later it reopens the last season folder you used.',
-   'Check the status bar: "Rust tedfast 1.0.0 engine active" means the fast engine loaded.'])
+   'Check the status bar: "Rust tedfast … engine active" means the fast engine loaded.'])
+BOX('Updating from an older version.', 'Copy the new files over the old TedStudio folder. Your teams_config.json and '
+    'settings.json are kept. The old <i>Launch TED Studio.bat</i> is no longer needed and can be deleted.')
 BOX('Tip.', 'On screens 768 pixels high or smaller, the window opens maximised so every panel fits. '
             'The player panel on the right scrolls if it is taller than the window.')
 
@@ -266,9 +283,15 @@ TBL([['Area', 'What it does'],
      ['Name and Short', 'The club\'s full name (up to 69 characters) and 3-letter short name. Press Enter to apply.'],
      ['Stat chips', 'Players (out of 40), team OVR (average rating of the whole squad), GK/DEF/MID/FWD averages '
                     'and the result of the checks.'],
-     ['Tabs', 'Squad, Lineup preview, Ratings, Team &amp; set pieces, Faces, Validation.'],
-     ['Status bar', 'The last action and messages, such as "Saved gormahia27.ted".']],
+     ['Tabs', 'Squad, Lineup preview, Ratings, Team &amp; set pieces, Faces, Kits, Validation.'],
+     ['Status bar (bottom)', 'The last action and messages, such as "Saved gormahia27.ted". The Magical Kenya and '
+                             'Made in Kenya logos sit at its right end.']],
     [0.25, 0.75])
+H2('Tooltips')
+P('Rest the mouse on any button, tab, checkbox or stat chip for about half a second and a short note explains '
+  'what it does. The badge, the team filter, the kit controls and the 3D preview have notes too. The note '
+  'disappears when the mouse moves away or you click.')
+IMG('23_tooltip', 'The tooltip for Save.')
 H2('Keyboard shortcuts')
 TBL([['Keys', 'Action'], ['Ctrl+S', 'Save the open team'], ['Ctrl+O', 'Open a .ted file'],
      ['Enter (in a player field)', 'Apply the player changes'], ['Delete (in the squad list)', 'Remove the selected player'],
@@ -505,7 +528,7 @@ BOX('Missing PNGs.', 'Most 2026/27 clubs still name their 2021 kit files (for ex
 
 # ================================================================ 11 validation
 H1('Validation')
-IMG('12_validation', 'Validation tab: all checks passed.')
+IMG('12_validation', 'Validation tab: one warning, about a badge file that is not in the team folder.')
 P('The checks run whenever a team loads or changes, and again before every save. The Checks chip in the header '
   'shows the result. Press <b>Run checks</b> to re-scan the season folder for ID clashes.')
 TBL([['Check', 'Level'],
@@ -645,8 +668,11 @@ N(['Open the club, go to Ratings and press Load targets from batch config (or ty
 # ================================================================ 16 troubleshooting
 H1('Troubleshooting and questions')
 TBL([['Problem', 'What to do'],
-     ['Double-clicking the .bat does nothing or says Python was not found',
+     ['TED Studio.exe says Python 3 was not found',
       'Install Python 3 from python.org with "Add python.exe to PATH" ticked, then try again.'],
+     ['Windows protected your PC (SmartScreen)',
+      'TED Studio.exe is not signed. Choose More info, then Run anyway. You can also start TedStudio.pyw instead.'],
+     ['The desktop shortcut opens nothing', 'The TedStudio folder was moved. Run Create desktop shortcut.bat again.'],
      ['Status bar says "pure Python engine"',
       'The Rust module did not load (for example on 32-bit Python). Everything still works. To use it, install 64-bit Python or rebuild it with build_rust.bat.'],
      ['"Reading Excel files needs openpyxl"', 'Run <font name="Mono">pip install openpyxl</font> in a command prompt, or save the sheet as CSV.'],
@@ -660,6 +686,23 @@ TBL([['Problem', 'What to do'],
      ['I want the original file back', 'Use Revert before saving, or the .bak copy made the first time the file was saved.']],
     [0.38, 0.62])
 
+# ================================================================ version history
+H1('Appendix: version history')
+TBL([['Version', 'Changes'],
+     ['1.5', 'Tooltips on buttons, tabs, checkboxes, stat chips, the badge and the kit controls.'],
+     ['1.4', 'TED Studio.exe launcher and Create desktop shortcut.bat; new app icon on the window, taskbar, dialogs and '
+             'the exe; Magical Kenya and Made in Kenya logos at the bottom right; status bar always visible on small screens.'],
+     ['1.3', 'Nationalities from a roster file (ISO or FIFA codes or names, with a preview); "Only update nationalities"; '
+             'Tools → Update nationalities for the whole season; team badge in the header and on the Team tab with Use this file '
+             'and Change badge; a warning when the badge file is missing.'],
+     ['1.2', 'Kits tab with 5 slots, Import team kits, colours from the PNG, Add slot and Remove; 3D kit preview with '
+             'views, sleeves, tight fit, Spin, Save image and a 2D view; Rust renderer with a Python fallback; warnings for missing kit PNGs.'],
+     ['1.1', 'Faces; the full attributes window; nationality, foot and skin in the player panel; estimated game OVR; '
+             'Team &amp; set pieces tab; lineup from the real placements; paste a squad; Tools menu (JSON export, decrypt, encrypt).'],
+     ['1.0', 'First release: season sidebar, squad editor, roster import, ratings, lineup preview, validation, batch build '
+             'of a whole season, .bak copies and the Rust tedfast module.']],
+    [0.12, 0.88])
+
 # ================================================================ appendix
 H1('Appendix: technical notes')
 H2('File layout used (PES 2021)')
@@ -670,6 +713,9 @@ TBL([['Offset', 'Contents'],
      ['1040', 'Tactics: three formation presets, instructions, player order, takers, captain.'],
      ['1668', 'Kits: 5 slots of 132 bytes. Kit ID = team ID × 16384 + kit number (+128 for goalkeeper kits); PNG file name at +98; 6-bit shirt, shorts and sock colours; collar.'], ['2328', '40 player records of 312 bytes each (stats, skills, face block at +252).']],
     [0.2, 0.8])
+H2('Rebuilding TED Studio.exe')
+P('Install Rust as below and double-click <b>build_launcher.bat</b>. It builds rust\\launcher and copies the result '
+  'over TED Studio.exe. On Windows the icon is added with the windres tool from the MinGW toolchain if present.')
 H2('Rebuilding the Rust module')
 N(['Install Rust from rustup.rs (and the Visual Studio C++ build tools it asks for).',
    'Double-click <b>build_rust.bat</b>. It builds rust\\tedfast and copies the result to tedstudio\\native\\tedfast.pyd.',
@@ -679,6 +725,7 @@ P('The extra player fields, the game-OVR estimate and the face-checking approach
   'shipped in TED Tool v1.0. The kit preview follows the PES 2021 kit texture layout and model part names used by '
   'Okarin Kit Editor 0.7.4 (GPL-3.0); no code or model from it is included. TED Studio is an unofficial tool and is not affiliated with Konami.')
 
+os.makedirs(os.path.dirname(OUT), exist_ok=True)
 doc = Doc(OUT)
 doc.multiBuild(story)
 print('written', OUT)
