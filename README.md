@@ -18,12 +18,16 @@ a small Rust module (`tedfast`) does the file masking and season-wide ID scans n
 | **Team & set pieces** with the club badge | **Batch build** a whole season from a roster file |
 
 ## Start it
-Double-click **Launch TED Studio.bat** (or `TedStudio.pyw`). Run **Create desktop shortcut.bat** once to get a
-"TED Studio" shortcut with the app icon on your desktop. Needs Python 3.8+ from python.org
-(it includes tkinter). Nothing else to install. The status bar says whether the Rust engine is
-active; if it can't load, the app falls back to pure Python and works the same, just slower on scans.
+Double-click **TED Studio.exe**. It finds your Python 3 (python.org install, 3.8 or newer, which
+includes tkinter) and opens TED Studio without a console window; if Python is missing it says so.
+Run **Create desktop shortcut.bat** once to get a "TED Studio" shortcut with the app icon on your
+desktop. `TedStudio.pyw` still works too. The status bar says whether the Rust engine is active; if
+it can't load, the app falls back to pure Python and works the same, just slower on scans.
 
 Excel rosters (`.xlsx`) also need `pip install openpyxl`; CSV works out of the box.
+
+`TED Studio.exe` is a tiny Rust launcher (source in `rust/launcher`, rebuild with
+`build_launcher.bat`); the app itself is the Python code in `tedstudio/`.
 
 ## What it does
 - **Season sidebar**: opens a season folder (one folder per team) and lists every `.ted`.

@@ -8,3 +8,4 @@ teams_config.json
 *.ted.bak
 *.ced
 *.pdf
+rust/launcher/target/
