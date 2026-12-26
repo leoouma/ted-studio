@@ -7,6 +7,7 @@ A widget can carry its own tip: tip(widget, 'text') or widget._tip = 'text'.
 import tkinter as tk
 
 DELAY_MS = 450
+BG, FG = '#161A23', '#FFFFFF'     # set by the app's colour mode
 WRAP = 320
 
 # button / checkbox / radio / menu-button text -> what it does
@@ -14,6 +15,7 @@ TIPS = {
     # top bar
     'Tools': 'More tools: paste a squad, update nationalities for the whole season, export JSON, '
              'decrypt or encrypt a .ted.',
+    'Textures…': 'Open the texture converter: turn PNG kits and badges into DDS or FTEX for the game, or back into PNG.',
     'Open season folder…': 'Pick a season folder (one sub-folder per team). Its .ted files are listed on the left.',
     'Open .ted…': 'Open a single PES 2021 team file (Ctrl+O).',
     'Batch build season…': 'Rebuild every team of a season from the roster file and the reference season: '
@@ -136,7 +138,25 @@ def _text_of(w):
         txt = str(w.cget('text'))
     except Exception:
         return None
-    return TIPS.get(txt) or TIPS.get(txt.strip())
+    return _lookup(TIPS, txt) or _lookup(TIPS, txt.strip())
+
+
+_rev = {}
+
+
+def _lookup(table, shown):
+    """Find a tip by the text on screen, which may be a translation of the key."""
+    if shown in table:
+        return table[shown]
+    from . import i18n
+    lang = i18n.language()
+    if lang == 'en':
+        return None
+    key = (id(table), lang)
+    if key not in _rev:
+        _rev[key] = {i18n._(k): k for k in table}
+    k = _rev[key].get(shown)
+    return table.get(k) if k else None
 
 
 def _show(w, text, x, y):
@@ -150,9 +170,9 @@ def _show(w, text, x, y):
         tw.wm_attributes('-topmost', True)
     except Exception:
         pass
-    f = tk.Frame(tw, bg='#161A23', bd=0)
+    f = tk.Frame(tw, bg=BG, bd=0)
     f.pack()
-    tk.Label(f, text=text, bg='#161A23', fg='white', justify='left', wraplength=WRAP,
+    tk.Label(f, text=text, bg=BG, fg=FG, justify='left', wraplength=WRAP,
              font=('Segoe UI', 9) if root.tk.call('tk', 'windowingsystem') == 'win32' else ('DejaVu Sans', 9),
              padx=9, pady=5).pack()
     tw.update_idletasks()
@@ -196,7 +216,7 @@ def _tab_motion(e):
     nb = e.widget
     try:
         idx = nb.index('@%d,%d' % (e.x, e.y))
-        text = TAB_TIPS.get(nb.tab(idx, 'text'))
+        text = _lookup(TAB_TIPS, nb.tab(idx, 'text'))
     except Exception:
         text = None
     if getattr(nb, '_tip_idx', None) == (text and idx):

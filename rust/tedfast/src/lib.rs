@@ -11,6 +11,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 mod render;
+mod tex;
 
 const TED_SIZE: usize = 14820;
 const X0: usize = 80;
@@ -211,6 +212,40 @@ fn render_kit<'py>(
     Ok(PyBytes::new(py, &out))
 }
 
+#[pyfunction]
+fn img_decode<'py>(py: Python<'py>, data: &[u8]) -> PyResult<(u32, u32, Bound<'py, PyBytes>)> {
+    let (w, h, px) = py.allow_threads(|| tex::decode_image(data)).map_err(PyValueError::new_err)?;
+    Ok((w, h, PyBytes::new(py, &px)))
+}
+
+#[pyfunction]
+fn png_encode<'py>(py: Python<'py>, w: u32, h: u32, rgba: &[u8]) -> PyResult<Bound<'py, PyBytes>> {
+    let out = py.allow_threads(|| tex::encode_png(w, h, rgba)).map_err(PyValueError::new_err)?;
+    Ok(PyBytes::new(py, &out))
+}
+
+#[pyfunction]
+#[pyo3(signature = (fmt, w, h, rgba, fast=false))]
+fn bc_encode<'py>(py: Python<'py>, fmt: &str, w: usize, h: usize, rgba: &[u8], fast: bool) -> PyResult<Bound<'py, PyBytes>> {
+    let out = py.allow_threads(|| tex::bc_encode(fmt, w, h, rgba, fast)).map_err(PyValueError::new_err)?;
+    Ok(PyBytes::new(py, &out))
+}
+
+#[pyfunction]
+fn bc_decode<'py>(py: Python<'py>, fmt: &str, w: usize, h: usize, data: &[u8]) -> PyResult<Bound<'py, PyBytes>> {
+    let out = py.allow_threads(|| tex::bc_decode(fmt, w, h, data)).map_err(PyValueError::new_err)?;
+    Ok(PyBytes::new(py, &out))
+}
+
+#[pyfunction]
+fn downsample<'py>(py: Python<'py>, w: usize, h: usize, rgba: &[u8]) -> PyResult<(usize, usize, Bound<'py, PyBytes>)> {
+    if rgba.len() != w * h * 4 || w == 0 || h == 0 {
+        return Err(PyValueError::new_err("pixel buffer has the wrong size"));
+    }
+    let (nw, nh, out) = py.allow_threads(|| tex::downsample(w, h, rgba));
+    Ok((nw, nh, PyBytes::new(py, &out)))
+}
+
 #[pymodule]
 fn tedfast(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(unmask, m)?)?;
@@ -219,6 +254,11 @@ fn tedfast(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(scan_ids, m)?)?;
     m.add_function(wrap_pyfunction!(team_info, m)?)?;
     m.add_function(wrap_pyfunction!(render_kit, m)?)?;
+    m.add_function(wrap_pyfunction!(img_decode, m)?)?;
+    m.add_function(wrap_pyfunction!(png_encode, m)?)?;
+    m.add_function(wrap_pyfunction!(bc_encode, m)?)?;
+    m.add_function(wrap_pyfunction!(bc_decode, m)?)?;
+    m.add_function(wrap_pyfunction!(downsample, m)?)?;
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
     Ok(())
 }

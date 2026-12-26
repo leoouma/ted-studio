@@ -8,6 +8,7 @@ from tkinter import ttk, filedialog, messagebox, colorchooser
 from . import kits as K
 from . import tedcore as tc
 from . import tooltips as TT
+from .i18n import _
 
 PART_LABELS = (('shirt', 'Shirt'), ('short', 'Shorts'), ('sock', 'Socks'))
 VIEWS = {'Front': (0.0, 0.08), 'Back': (math.pi, 0.08), 'Side': (1.25, 0.05), '¾': (0.6, 0.12)}
@@ -104,9 +105,11 @@ class KitsTab:
         self.v_mode = tk.StringVar(value='3D')
         for v in ('2D', '3D'):
             ttk.Radiobutton(bar, text=v, value=v, variable=self.v_mode, command=self.redraw).pack(side='right', padx=(6, 0))
-        self.v_sleeve = tk.StringVar(value='Auto')
-        cb = ttk.Combobox(bar, textvariable=self.v_sleeve, state='readonly', width=11,
-                          values=('Auto', 'Short sleeves', 'Long sleeves', 'Goalkeeper'))
+        from . import i18n
+        self.sleeves = i18n.Choices(('Auto', 'Short sleeves', 'Long sleeves', 'Goalkeeper'))
+        self.v_sleeve = tk.StringVar(value=self.sleeves.labels[0])
+        cb = ttk.Combobox(bar, textvariable=self.v_sleeve, state='readonly', width=13,
+                          values=self.sleeves.labels)
         cb.pack(side='right', padx=(6, 10))
         cb.bind('<<ComboboxSelected>>', lambda e: self.redraw(rebuild=True))
         TT.tip(cb, 'Sleeves on the 3D model. Auto: goalkeeper sleeves for goalkeeper kits, short otherwise.')
@@ -119,7 +122,7 @@ class KitsTab:
         ttk.Button(vb, text='Spin', style='Ghost.TButton', command=self.spin).pack(side='left')
         holder = tk.Frame(right, bg=p['BORDER'])
         holder.pack(fill='both', expand=True)
-        self.cv = tk.Canvas(holder, bg='#F6F7F9', highlightthickness=0, cursor='fleur')
+        self.cv = tk.Canvas(holder, bg=p['PREVIEW_BG'], highlightthickness=0, cursor='fleur')
         self.cv.pack(fill='both', expand=True, padx=1, pady=1)
         self.cv.bind('<Configure>', lambda e: self.redraw())
         TT.tip(self.cv, 'Drag to turn the player, mouse wheel to zoom.')
@@ -132,6 +135,9 @@ class KitsTab:
         mf = ttk.Frame(right, style='Card.TFrame')
         mf.pack(fill='x', pady=(6, 0))
         ttk.Button(mf, text='3D model…', style='Ghost.TButton', command=self.choose_model).pack(side='right')
+        b_conv = ttk.Button(mf, text='To FTEX / DDS…', style='Ghost.TButton', command=self.to_converter)
+        b_conv.pack(side='right')
+        TT.tip(b_conv, 'Open the texture converter with this kit\'s PNG, to make an FTEX or DDS for the game files.')
         ttk.Button(mf, text='Save image…', style='Ghost.TButton', command=self.save_image).pack(side='right')
         self.model_lbl = ttk.Label(mf, text='', style='Muted.TLabel', wraplength=400)
         self.model_lbl.pack(side='left', fill='x', expand=True)
@@ -201,13 +207,13 @@ class KitsTab:
                 c.delete('all')
             self.v_collar.set('')
             return
-        self.ed.config(text=('%s  ·  SLOT %d  ·  ID %d' % (k.label, k.slot + 1, k.uid)).upper())
+        self.ed.config(text=('%s  ·  SLOT %d  ·  ID %d' % (_(k.label), k.slot + 1, k.uid)).upper())
         for part, c in self.swatches.items():
             c.delete('all')
             c.create_rectangle(0, 0, 80, 30, fill=K.hexcol(k.colour(part)), outline='')
         self.v_collar.set(str(k.collar))
 
-    def on_select(self, _=None):
+    def on_select(self, _e=None):
         s = self.tree.selection()
         if not s:
             return
@@ -237,7 +243,7 @@ class KitsTab:
         if not k or not k.used or not self._need_folder():
             return
         f = filedialog.askopenfilename(title='Kit texture for %s' % k.label,
-                                       filetypes=[('PNG kit texture', '*.png')],
+                                       filetypes=[('Kit texture (PNG, DDS, FTEX)', K.TEXTURE_TYPES), ('All files', '*.*')],
                                        initialdir=self.app.settings.get('kit_dir') or self.team_dir())
         if not f:
             return
@@ -253,7 +259,7 @@ class KitsTab:
         if not self._need_folder():
             return
         fs = filedialog.askopenfilenames(title='Kit PNGs for %s' % self.team_label(),
-                                         filetypes=[('PNG kit texture', '*.png')],
+                                         filetypes=[('Kit texture (PNG, DDS, FTEX)', K.TEXTURE_TYPES), ('All files', '*.*')],
                                          initialdir=self.app.settings.get('kit_dir') or self.team_dir())
         if not fs:
             return
@@ -294,13 +300,18 @@ class KitsTab:
             self._changed('Imported %d kit%s: %s. Save to write the .ted.' % (
                 len(done), '' if len(done) == 1 else 's', ', '.join(done)))
 
+    def to_converter(self):
+        k = self.current()
+        files = []
+        if k and k.used and k.image and self.team_dir():
+            p = K.find_image(self.team_dir(), k.image)
+            if p:
+                files.append(p)
+        self.app.open_converter(files)
+
     def _check_png(self, f):
         try:
-            with open(f, 'rb') as fh:
-                head = fh.read(24)
-            if head[:8] != b'\x89PNG\r\n\x1a\n':
-                raise ValueError('not a PNG file')
-            w, h = int.from_bytes(head[16:20], 'big'), int.from_bytes(head[20:24], 'big')
+            w, h = K.texture_size(f)
         except Exception as e:
             messagebox.showerror('Not a kit PNG', '%s: %s' % (os.path.basename(f), e))
             return False
@@ -500,14 +511,16 @@ class KitsTab:
                 self._draw_2d(path, w, h)
             return
         sleeves = {'Short sleeves': 'short', 'Long sleeves': 'long', 'Goalkeeper': 'gk'}.get(
-            self.v_sleeve.get(), 'gk' if k.is_gk else 'short')
+            self.sleeves.value(self.v_sleeve.get()), 'gk' if k.is_gk else 'short')
         key = (sleeves, k.collar, self.v_tight.get())
         if self.mesh is None or self.mesh_key != key:
             self.mesh = K.Mesh(self.model, K.outfit_parts(self.model, sleeves, k.collar, 'long', self.v_tight.get()))
             self.mesh_key = key
         ppm = None
         try:
-            ppm = K.render(self.mesh, tex, self.yaw, self.pitch, self.zoom, w, h, ss=1 if fast else 2)
+            bgc = self.p['PREVIEW_BG']
+            ppm = K.render(self.mesh, tex, self.yaw, self.pitch, self.zoom, w, h, ss=1 if fast else 2,
+                           bg=tuple(int(bgc[i:i + 2], 16) for i in (1, 3, 5)))
         except Exception as e:
             self.app.toast('Renderer error: %s' % e)
         if ppm:

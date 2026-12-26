@@ -6,10 +6,13 @@ A light Windows app for creating and editing **PES 2021 team files** (`.ted`). I
 ratings, lineups, faces, kits and badges, and can rebuild a whole league season from a roster
 spreadsheet. It was built for the Kenyan Premier League 2026/27 option files.
 
-Python (tkinter) runs the interface; a small Rust module does the heavy lifting (file masking,
-season-wide ID scans and the 3D kit preview).
+It also converts kits and badges between PNG, DDS and FTEX, and runs in **English, Spanish, French
+and Portuguese**, in light or dark colours.
 
-**Latest version: 1.5** · [Download](https://github.com/leoouma/ted-studio/releases/latest) ·
+Python (tkinter) runs the interface; a small Rust module does the heavy lifting (file masking,
+season-wide ID scans, texture compression and the 3D kit preview).
+
+**Latest version: 1.6** · [Download](https://github.com/leoouma/ted-studio/releases/latest) ·
 [User guide (PDF)](docs/TED-Studio-User-Guide.pdf) · [Changelog](CHANGELOG.md)
 
 ## Contents
@@ -20,6 +23,7 @@ season-wide ID scans and the 3D kit preview).
 - [Building from source](#building-from-source)
 - [Project layout](#project-layout)
 - [Not included](#not-included)
+- [Credits](#credits)
 
 ## Screenshots
 
@@ -31,6 +35,10 @@ season-wide ID scans and the 3D kit preview).
 | **Lineup preview** from the formation in the file | **Kits**: import PNG kits and preview them in 3D |
 | ![Team and badge](docs/screenshots/5_team_and_badge.png) | ![Batch build](docs/screenshots/6_batch_build.png) |
 | **Team & set pieces** with the club badge | **Batch build** a whole season from a roster file |
+| ![Texture converter](docs/screenshots/7_texture_converter.png) | ![Dark mode](docs/screenshots/8_dark_mode.png) |
+| **Texture converter**: PNG, DDS and FTEX, one file or a whole folder | **Dark mode** |
+| ![Spanish](docs/screenshots/9_spanish.png) | |
+| **Four languages**: English, Español, Français, Português | |
 
 ## Install and start
 1. Install **Python 3.8 or newer** (64-bit) from [python.org](https://www.python.org/downloads/).
@@ -45,9 +53,10 @@ The status bar shows whether the Rust engine is active; without it everything st
 slower on season-wide scans, and the kit preview uses a simpler renderer.
 
 ## User guide
-The [TED Studio User Guide (PDF, 30 pages)](docs/TED-Studio-User-Guide.pdf) walks through every
+The [TED Studio User Guide (PDF, 35 pages)](docs/TED-Studio-User-Guide.pdf) walks through every
 screen and button with screenshots: installing, the squad editor, ratings, faces, kits and the
-3D preview, badges and nationalities, batch-building a season, workflows and troubleshooting.
+3D preview, badges and nationalities, the texture converter, languages and dark mode,
+batch-building a season, workflows and troubleshooting.
 It is rebuilt with `docs-src/build_guide.py`.
 
 ## Features
@@ -87,6 +96,17 @@ It is rebuilt with `docs-src/build_guide.py`.
   types, spin and save image. The model is taken from your own Okarin Kit Editor download
   (see [Not included](#not-included)).
 
+### Textures
+- **Texture converter** (*Textures…* in the top bar, *Tools*, or *To FTEX / DDS…* on the Kits tab):
+  PNG, JPG, TGA and BMP to DDS or FTEX, and DDS or FTEX back to PNG. Add single files or a folder,
+  preview them, and convert them side by side.
+- **DDS formats**: DXT5/BC3 (default, keeps transparency), DXT1/BC1, BC1 with 1-bit alpha, DXT3/BC2,
+  BC4, BC5, uncompressed RGBA and normal-map variants (BC3n, BC1n). Reads BC7 too.
+- **FTEX**: Diffuse, Material, Normal or Cube texture types (Auto picks Normal for `_nrm` files);
+  mipmaps; alpha kept, made opaque or taken from a PNG mask; optional DDS copy; a conversion log.
+- Kits and badges can be imported from DDS or FTEX as well as PNG.
+- Command line: `python -m tedstudio.texconv --help`.
+
 ### Season building and checks
 - **Batch build season**: rebuilds every team from its base club in the reference season plus the
   roster file, writes the player-ID registry and copies the `.ced` competition files. Settings are
@@ -97,6 +117,9 @@ It is rebuilt with `docs-src/build_guide.py`.
 - **Tools menu**: export a team as JSON, decrypt a .ted for hex editing and encrypt it back.
 
 ### Comfort
+- **Languages**: English, Español, Français and Português (the *EN* button at the top), including
+  country, skill, stat and playing-style names. Texts live in `tedstudio/locale/*.json`.
+- **Dark mode**: the ☾ / ☀ button. Switching language or colours keeps the open team and unsaved edits.
 - **Tooltips** on every button, tab, checkbox and stat chip.
 - Saving keeps a one-time `.bak` copy of the file it replaces.
 
@@ -115,6 +138,8 @@ It is rebuilt with `docs-src/build_guide.py`.
 | `tedstudio/batch.py` | season builder, single-team import, re-rating, nationality matching |
 | `tedstudio/fields.py` | extra player fields, countries, OVR estimate, faces |
 | `tedstudio/kits.py`, `kitsui.py` | kit slots, PNG textures, 3D model and the Kits tab |
+| `tedstudio/texconv.py`, `texui.py` | texture engine (PNG/DDS/FTEX) and the converter window |
+| `tedstudio/i18n.py`, `locale/` | translations: es, fr and pt catalogs |
 | `tedstudio/tooltips.py` | hover tooltips (all texts in one table) |
 | `tedstudio/assets/` | app icon and the Kenya logos |
 | `rust/tedfast/`, `rust/launcher/` | Rust speed module and the exe launcher |
@@ -125,5 +150,14 @@ It is rebuilt with `docs-src/build_guide.py`.
 - Game data (.ted/.ced files, rosters, kit and badge PNGs) and your own `teams_config.json`.
 - The 3D kit model: TED Studio extracts `pes_kit.glb` from your own Okarin Kit Editor download
   (zip or folder next to TedStudio, in Downloads or on the Desktop), or pick it with *3D model…*.
+
+## Credits
+- Extra player fields and the OVR estimate follow the TEditor layout shipped with TED Tool v1.0.
+- The kit preview follows the PES 2021 kit layout used by Okarin Kit Editor 0.7.4 (no code or model included).
+- The texture converter's options follow PES Texture Converter 2.0.1 by Maker Dreamer, and the FTEX format
+  follows [FtexTool](https://github.com/Atvaark/FtexTool) by Atvaark (MIT). No code or binaries from either are included.
+- Rust crates: [PyO3](https://pyo3.rs), [texpresso](https://crates.io/crates/texpresso),
+  [bcdec_rs](https://crates.io/crates/bcdec_rs), [image](https://crates.io/crates/image).
+- Country names in Spanish, French and Portuguese come from the iso-codes project (via pycountry).
 
 TED Studio is an unofficial fan tool and is not affiliated with Konami.

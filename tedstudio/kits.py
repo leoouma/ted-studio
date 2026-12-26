@@ -197,9 +197,48 @@ def import_png(ted, kit, src, team_dir, team_name):
     if len(name.encode('utf8')) >= IMG_LEN:
         name = 'kit %s.png' % kit.short_code
     dst = os.path.join(team_dir, name)
-    if os.path.abspath(src) != os.path.abspath(dst):
+    if os.path.splitext(src)[1].lower() != '.png':
+        to_png(src, dst)          # DDS, FTEX, JPG, BMP or TGA: convert on the way in
+    elif os.path.abspath(src) != os.path.abspath(dst):
         shutil.copyfile(src, dst)
     kit.image = name
+    return dst
+
+
+TEXTURE_TYPES = '*.png *.dds *.ftex *.jpg *.jpeg *.bmp *.tga'
+
+
+def texture_size(path):
+    """(width, height) of a PNG, DDS or FTEX without decoding it."""
+    from . import texconv as TX
+    ext = os.path.splitext(path)[1].lower()
+    if ext == '.dds':
+        t = TX.read_dds(path)
+        return t.w, t.h
+    if ext == '.ftex':
+        t = TX.read_ftex(path)[1]
+        return t.w, t.h
+    if ext == '.png':
+        with open(path, 'rb') as fh:
+            head = fh.read(24)
+        if head[:8] != b'\x89PNG\r\n\x1a\n':
+            raise ValueError('not a PNG file')
+        return int.from_bytes(head[16:20], 'big'), int.from_bytes(head[20:24], 'big')
+    img = TX.load_image(path)
+    return img.w, img.h
+
+
+def to_png(src, dst):
+    """Write any texture the converter reads (DDS, FTEX, JPG, BMP, TGA, PNG) as a PNG."""
+    from . import texconv as TX
+    ext = os.path.splitext(src)[1].lower()
+    if ext == '.dds':
+        img = TX.decode_texture(TX.read_dds(src))
+    elif ext == '.ftex':
+        img = TX.decode_texture(TX.read_ftex(src)[1])
+    else:
+        img = TX.load_image(src)
+    TX.save_png(img, dst)
     return dst
 
 

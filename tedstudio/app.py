@@ -8,6 +8,7 @@ import threading
 import traceback
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
+from tkinter import font as tkfont
 
 from .tedcore import (NATIVE, Ted, Player, POS, POSG, GROUP_NAMES, MAX_PLAYERS, FIRST_NEW_ID, validate, scan_ids,
                       read_roster, parse_pasted, unmask, mask, TED_SIZE)
@@ -15,6 +16,8 @@ from . import batch
 from . import fields as F
 from . import kitsui
 from . import tooltips as TT
+from . import i18n
+from .i18n import _
 
 APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT_DIR = os.path.dirname(APP_DIR)
@@ -23,22 +26,32 @@ ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'assets')
 SETTINGS_PATH = os.path.join(APP_DIR, 'settings.json')
 
 # ---------------------------------------------------------------- palette
-BG = '#F4F5F9'
-CARD = '#FFFFFF'
-BORDER = '#E3E6EE'
-TEXT = '#161A23'
-MUTED = '#6B7280'
-SUBTLE = '#9AA1AE'
-ACCENT = '#0E7C66'
-ACCENT_D = '#0A5F4E'
-ACCENT_L = '#E5F3EF'
-SEL = '#D6EEE7'
-WARN = '#B45309'
-ERR = '#B42318'
-OK = '#15803D'
-GOLD = '#A16207'
-PITCH = '#1F7A4D'
-PITCH_L = '#238757'
+PALETTES = {
+    'light': dict(BG='#F4F5F9', CARD='#FFFFFF', FIELD='#FFFFFF', BORDER='#E3E6EE', TEXT='#161A23', MUTED='#6B7280',
+                  SUBTLE='#9AA1AE', ACCENT='#0E7C66', ACCENT_D='#0A5F4E', ACCENT_L='#E5F3EF', ACCENT_DIS='#9CC9BE',
+                  SEL='#D6EEE7', WARN='#B45309', ERR='#B42318', OK='#15803D', GOLD='#A16207',
+                  PITCH='#1F7A4D', PITCH_L='#238757', HOVER='#F1F3F7', PRESSED='#E9ECF2', HOVER_BORDER='#CBD2DE',
+                  DANGER_L='#FDECEA', ROW_ALT='#FAFBFD', HEAD_HOVER='#F3F5F8', PREVIEW_BG='#F6F7F9',
+                  CODE_BG='#0F172A', CODE_FG='#D1FAE5', TIP_BG='#161A23', TIP_FG='#FFFFFF', LOGO_BG='#FFFFFF'),
+    'dark': dict(BG='#0F1218', CARD='#171B23', FIELD='#11151C', BORDER='#2A303C', TEXT='#E6E9EF', MUTED='#9AA3B2',
+                 SUBTLE='#6E7789', ACCENT='#13937A', ACCENT_D='#0E7C66', ACCENT_L='#173A33', ACCENT_DIS='#2B5249',
+                 SEL='#1E4A40', WARN='#F59E0B', ERR='#F87171', OK='#4ADE80', GOLD='#FACC15',
+                 PITCH='#1B6B44', PITCH_L='#1F774C', HOVER='#202633', PRESSED='#272E3C', HOVER_BORDER='#3A4252',
+                 DANGER_L='#3B2023', ROW_ALT='#1B2029', HEAD_HOVER='#202633', PREVIEW_BG='#1E232D',
+                 CODE_BG='#0A0D13', CODE_FG='#C7F9DA', TIP_BG='#E6E9EF', TIP_FG='#111318', LOGO_BG='#E9ECF1'),
+}
+MODE = 'light'
+
+
+def apply_palette(mode):
+    """Make the colours of `mode` the module's colours (widgets built afterwards use them)."""
+    global MODE
+    MODE = mode if mode in PALETTES else 'light'
+    globals().update(PALETTES[MODE])
+    TT.BG, TT.FG = PALETTES[MODE]['TIP_BG'], PALETTES[MODE]['TIP_FG']
+
+
+apply_palette('light')
 
 if sys.platform == 'win32':
     FONT, FONT_SB = 'Segoe UI', 'Segoe UI Semibold'
@@ -85,6 +98,21 @@ def setup_style(root):
     root.configure(bg=BG)
     root.option_add('*TCombobox*Listbox.font', (FONT, 10))
     root.option_add('*TCombobox*Listbox.selectBackground', ACCENT)
+    root.option_add('*TCombobox*Listbox.background', FIELD)
+    root.option_add('*TCombobox*Listbox.foreground', TEXT)
+    root.option_add('*TCombobox*Listbox.selectForeground', '#FFFFFF')
+    for w in ('Text', 'Listbox', 'Entry'):
+        root.option_add('*%s.background' % w, FIELD)
+        root.option_add('*%s.foreground' % w, TEXT)
+        root.option_add('*%s.insertBackground' % w, TEXT)
+        root.option_add('*%s.selectBackground' % w, SEL)
+        root.option_add('*%s.selectForeground' % w, TEXT)
+        root.option_add('*%s.highlightBackground' % w, BORDER)
+    root.option_add('*Menu.background', CARD)
+    root.option_add('*Menu.foreground', TEXT)
+    root.option_add('*Menu.activeBackground', ACCENT_L)
+    root.option_add('*Menu.activeForeground', TEXT)
+    root.option_add('*Toplevel.background', BG)
     st.configure('.', background=BG, foreground=TEXT, font=(FONT, 10), bordercolor=BORDER,
                  focuscolor=ACCENT, lightcolor=BORDER, darkcolor=BORDER, troughcolor=BG)
     st.configure('Card.TFrame', background=CARD)
@@ -100,38 +128,44 @@ def setup_style(root):
     st.configure('Status.TLabel', background=CARD, foreground=MUTED, font=(FONT, 9), padding=(14, 5))
     st.configure('TButton', background=CARD, foreground=TEXT, bordercolor=BORDER, padding=(12, 6),
                  relief='flat', font=(FONT, 10))
-    st.map('TButton', background=[('pressed', '#E9ECF2'), ('active', '#F1F3F7')],
-           bordercolor=[('focus', ACCENT), ('active', '#CBD2DE')])
+    st.map('TButton', background=[('pressed', PRESSED), ('active', HOVER)], foreground=[('disabled', SUBTLE)],
+           bordercolor=[('focus', ACCENT), ('active', HOVER_BORDER)])
     st.configure('Accent.TButton', background=ACCENT, foreground='white', bordercolor=ACCENT,
                  font=(FONT_SB, 10), padding=(14, 6))
-    st.map('Accent.TButton', background=[('pressed', ACCENT_D), ('active', ACCENT_D), ('disabled', '#9CC9BE')],
+    st.map('Accent.TButton', background=[('pressed', ACCENT_D), ('active', ACCENT_D), ('disabled', ACCENT_DIS)],
            bordercolor=[('active', ACCENT_D)], foreground=[('disabled', 'white')])
     st.configure('TMenubutton', background=CARD, foreground=TEXT, bordercolor=BORDER, padding=(12, 6),
                  arrowcolor=MUTED, relief='flat')
-    st.map('TMenubutton', background=[('active', '#F1F3F7')])
+    st.map('TMenubutton', background=[('active', HOVER)])
     st.configure('Ghost.TButton', background=CARD, foreground=ACCENT, bordercolor=CARD, padding=(8, 4))
     st.map('Ghost.TButton', background=[('active', ACCENT_L)], bordercolor=[('active', ACCENT_L)])
     st.configure('Danger.TButton', background=CARD, foreground=ERR, bordercolor=BORDER, padding=(12, 6))
-    st.map('Danger.TButton', background=[('active', '#FDECEA')])
-    st.configure('TEntry', fieldbackground=CARD, bordercolor=BORDER, lightcolor=BORDER, padding=(6, 4))
-    st.map('TEntry', bordercolor=[('focus', ACCENT)], lightcolor=[('focus', ACCENT)])
-    st.configure('TSpinbox', fieldbackground=CARD, bordercolor=BORDER, lightcolor=BORDER, padding=(6, 3),
-                 arrowsize=12, background=CARD)
+    st.map('Danger.TButton', background=[('active', DANGER_L)])
+    st.configure('TEntry', fieldbackground=FIELD, foreground=TEXT, insertcolor=TEXT, bordercolor=BORDER, lightcolor=BORDER,
+                 padding=(6, 4))
+    st.map('TEntry', bordercolor=[('focus', ACCENT)], lightcolor=[('focus', ACCENT)],
+           fieldbackground=[('disabled', BG)], foreground=[('disabled', SUBTLE)])
+    st.configure('TSpinbox', fieldbackground=FIELD, foreground=TEXT, insertcolor=TEXT, bordercolor=BORDER,
+                 lightcolor=BORDER, padding=(6, 3), arrowsize=12, background=CARD, arrowcolor=MUTED)
     st.map('TSpinbox', bordercolor=[('focus', ACCENT)], lightcolor=[('focus', ACCENT)])
-    st.configure('TCombobox', fieldbackground=CARD, background=CARD, bordercolor=BORDER, lightcolor=BORDER,
-                 padding=(6, 3), arrowsize=12)
-    st.map('TCombobox', bordercolor=[('focus', ACCENT)], fieldbackground=[('readonly', CARD)],
-           selectbackground=[('readonly', CARD)], selectforeground=[('readonly', TEXT)])
+    st.configure('TCombobox', fieldbackground=FIELD, background=CARD, foreground=TEXT, insertcolor=TEXT,
+                 bordercolor=BORDER, lightcolor=BORDER, padding=(6, 3), arrowsize=12, arrowcolor=MUTED)
+    st.map('TCombobox', bordercolor=[('focus', ACCENT)],
+           fieldbackground=[('readonly', FIELD), ('disabled', BG)],
+           selectbackground=[('readonly', FIELD)], selectforeground=[('readonly', TEXT)],
+           foreground=[('disabled', SUBTLE)], background=[('active', HOVER)])
     st.configure('TCheckbutton', background=CARD, foreground=TEXT)
-    st.map('TCheckbutton', background=[('active', CARD)], indicatorcolor=[('selected', ACCENT), ('!selected', CARD)])
+    st.map('TCheckbutton', background=[('active', CARD)], indicatorcolor=[('selected', ACCENT), ('!selected', FIELD)],
+           foreground=[('disabled', SUBTLE)])
     st.configure('TRadiobutton', background=CARD, foreground=TEXT)
-    st.map('TRadiobutton', background=[('active', CARD)], indicatorcolor=[('selected', ACCENT), ('!selected', CARD)])
+    st.map('TRadiobutton', background=[('active', CARD)], indicatorcolor=[('selected', ACCENT), ('!selected', FIELD)],
+           foreground=[('disabled', SUBTLE)])
     st.configure('Treeview', background=CARD, fieldbackground=CARD, foreground=TEXT, rowheight=28,
                  bordercolor=BORDER, lightcolor=CARD, darkcolor=CARD, font=(FONT, 10))
     st.map('Treeview', background=[('selected', SEL)], foreground=[('selected', TEXT)])
     st.configure('Treeview.Heading', background=CARD, foreground=MUTED, font=(FONT_SB, 9), relief='flat',
                  bordercolor=BORDER, lightcolor=CARD, darkcolor=BORDER, padding=(6, 6))
-    st.map('Treeview.Heading', background=[('active', '#F3F5F8')])
+    st.map('Treeview.Heading', background=[('active', HEAD_HOVER)])
     st.configure('Side.Treeview', rowheight=44, font=(FONT, 10), bordercolor=CARD)
     st.layout('Side.Treeview', [('Treeview.treearea', {'sticky': 'nswe'})])
     st.configure('TNotebook', background=BG, borderwidth=0, tabmargins=(0, 6, 0, 0))
@@ -141,10 +175,19 @@ def setup_style(root):
            lightcolor=[('selected', CARD)], bordercolor=[('selected', BORDER)])
     st.configure('Vertical.TScrollbar', background=BG, troughcolor=CARD, bordercolor=CARD, arrowcolor=SUBTLE,
                  lightcolor=BG, darkcolor=BG, gripcount=0, arrowsize=11)
+    st.map('Vertical.TScrollbar', background=[('active', HOVER)])
+    st.configure('Horizontal.TScrollbar', background=BG, troughcolor=CARD, bordercolor=CARD, arrowcolor=SUBTLE,
+                 lightcolor=BG, darkcolor=BG, gripcount=0, arrowsize=11)
     st.configure('Horizontal.TProgressbar', background=ACCENT, troughcolor=ACCENT_L, bordercolor=ACCENT_L,
                  lightcolor=ACCENT, darkcolor=ACCENT)
     st.configure('TLabelframe', background=CARD, bordercolor=BORDER)
     st.configure('TLabelframe.Label', background=CARD, foreground=MUTED, font=(FONT_SB, 9))
+    st.configure('Toggle.TButton', background=CARD, foreground=MUTED, bordercolor=BORDER, padding=(6, 3),
+                 font=(FONT, 13))
+    st.map('Toggle.TButton', background=[('pressed', PRESSED), ('active', HOVER)], foreground=[('active', TEXT)])
+    st.configure('Toggle.TMenubutton', background=CARD, foreground=MUTED, bordercolor=BORDER, padding=(10, 6),
+                 arrowcolor=MUTED, font=(FONT, 9))
+    st.map('Toggle.TMenubutton', background=[('active', HOVER)], foreground=[('active', TEXT)])
     return st
 
 
@@ -168,7 +211,7 @@ CHIP_TIPS = {
 class StatChip(tk.Frame):
     def __init__(self, parent, label, color=TEXT):
         super().__init__(parent, bg=CARD, highlightthickness=1, highlightbackground=BORDER, bd=0)
-        self.cap = tk.Label(self, text=label.upper(), bg=CARD, fg=SUBTLE, font=(FONT_SB, 8))
+        self.cap = tk.Label(self, text=_(label).upper(), bg=CARD, fg=SUBTLE, font=(FONT_SB, 8))
         self.cap.pack(anchor='w', padx=10, pady=(5, 0))
         self.val = tk.Label(self, text='–', bg=CARD, fg=color, font=(FONT_SB, 14))
         self.val.pack(anchor='w', padx=10, pady=(0, 4))
@@ -191,8 +234,13 @@ def rating_color(r):
 
 # ---------------------------------------------------------------- main window
 class App(tk.Tk):
-    def __init__(self):
+    def __init__(self, carry=None):
+        self.settings = load_settings()
+        apply_palette(self.settings.get('theme', 'light'))
+        i18n.load(self.settings.get('language', 'en'))
+        i18n.install()
         super().__init__()
+        self._carry = None
         self.title('TED Studio')
         self._set_icon()
         sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
@@ -202,7 +250,6 @@ class App(tk.Tk):
             self.state('zoomed')
         setup_style(self)
         TT.install(self)
-        self.settings = load_settings()
         self.cfg = load_cfg()
         self.team = None
         self.season_dir = None
@@ -210,15 +257,78 @@ class App(tk.Tk):
         self.sel_index = None
         self._season_ids = None
         self.auto_lineup = tk.BooleanVar(value=self.settings.get('auto_lineup', True))
-        self.status = tk.StringVar(value='Ready · ' + ('%s engine active' % NATIVE if NATIVE else 'pure Python engine (Rust module not found)'))
+        self.status = tk.StringVar(value=_('Ready · ' + ('%s engine active' % NATIVE if NATIVE else 'pure Python engine (Rust module not found)')))
         self._build()
         self.protocol('WM_DELETE_WINDOW', self.on_close)
         self.bind_all('<Control-s>', lambda e: self.save())
         self.bind_all('<Control-o>', lambda e: self.open_ted())
+        if carry:
+            self._restore(carry)
+            return
         start = self.settings.get('season_dir') or rpath(self.cfg.get('output_folder'))
         if start and os.path.isdir(start):
             self.open_season(start)
         self.render_team()
+
+    # ------------------------------------------------------------ language and colour mode
+    def set_language(self, code):
+        if code == i18n.language():
+            return
+        self.settings['language'] = code
+        save_settings(self.settings)
+        self.rebuild()
+
+    def toggle_theme(self):
+        self.settings['theme'] = 'light' if MODE == 'dark' else 'dark'
+        save_settings(self.settings)
+        self.rebuild()
+
+    def rebuild(self):
+        """Build the window again (new language or colours), keeping the open team and its edits."""
+        carry = dict(team=self.team, season_dir=self.season_dir, sel=self.sel_index, geom=self.geometry(),
+                     zoomed=self.state() == 'zoomed')
+        try:
+            carry['tab'] = self.nb.index('current')
+        except Exception:
+            carry['tab'] = 0
+        from . import texui
+        texui.ConverterWindow._inst = None
+        self._carry = carry
+        self.destroy()
+
+    def _restore(self, c):
+        if c.get('zoomed'):
+            try:
+                self.state('zoomed')
+            except Exception:
+                self.geometry(c['geom'])
+        elif c.get('geom'):
+            self.geometry(c['geom'])
+        if c.get('season_dir') and os.path.isdir(c['season_dir']):
+            self.open_season(c['season_dir'])
+        self.team = c.get('team')
+        if self.team is not None:
+            self.render_team()
+            self.targets_reset()
+            if self.team.path and self.side_tree.exists(self.team.path):
+                self.side_tree.selection_set(self.team.path)
+                self.side_tree.see(self.team.path)
+            sel = c.get('sel')
+            if sel is not None and self.tree.exists(str(sel)):
+                self.tree.selection_set(str(sel))
+                self.tree.see(str(sel))
+        else:
+            self.render_team()
+        try:
+            self.nb.select(c.get('tab', 0))
+        except Exception:
+            pass
+        self.toast(_('Language: {0} · {1} mode').format(dict(i18n.LANGS)[i18n.language()],
+                                                        _('Dark') if MODE == 'dark' else _('Light')))
+
+    def open_converter(self, files=()):
+        from . import texui
+        texui.ConverterWindow.open(self, files)
 
     def _set_icon(self):
         """Window, taskbar and Alt-Tab icon (dialogs inherit it)."""
@@ -259,9 +369,12 @@ class App(tk.Tk):
         ttk.Button(acts, text='Batch build season…', style='Accent.TButton', command=self.open_batch).pack(side='right', padx=(8, 0))
         ttk.Button(acts, text='Open .ted…', command=self.open_ted).pack(side='right', padx=(8, 0))
         ttk.Button(acts, text='Open season folder…', command=self.choose_season).pack(side='right')
+        ttk.Button(acts, text='Textures…', command=self.open_converter).pack(side='right', padx=(0, 8))
         mb = ttk.Menubutton(acts, text='Tools')
         menu = tk.Menu(mb, tearoff=0, bg=CARD, fg=TEXT, activebackground=ACCENT_L, activeforeground=TEXT,
                        font=(FONT, 10), bd=0)
+        menu.add_command(label='Texture converter (PNG / DDS / FTEX)…', command=self.open_converter)
+        menu.add_separator()
         menu.add_command(label='Paste a squad into this team…', command=self.paste_squad)
         menu.add_command(label='Update nationalities for the whole season…', command=self.season_nationalities)
         menu.add_command(label='Export team as JSON…', command=self.export_json)
@@ -270,6 +383,21 @@ class App(tk.Tk):
         menu.add_command(label='Encrypt a decrypted .ted…', command=lambda: self.crypt(True))
         mb['menu'] = menu
         mb.pack(side='right', padx=(0, 8))
+        # colour mode and language
+        self.theme_btn = ttk.Button(acts, text='☾' if MODE == 'light' else '☀', style='Toggle.TButton', width=2,
+                                    command=self.toggle_theme)
+        self.theme_btn.pack(side='right', padx=(0, 8))
+        TT.tip(self.theme_btn, 'Dark mode' if MODE == 'light' else 'Light mode')
+        lm = ttk.Menubutton(acts, text=i18n.language().upper(), style='Toggle.TMenubutton', width=3)
+        lmenu = tk.Menu(lm, tearoff=0, bg=CARD, fg=TEXT, activebackground=ACCENT_L, activeforeground=TEXT,
+                        font=(FONT, 10), bd=0)
+        self.v_lang = tk.StringVar(value=i18n.language())
+        for code, name in i18n.LANGS:
+            lmenu.add_radiobutton(label=name, value=code, variable=self.v_lang,
+                                  command=lambda c=code: self.set_language(c))
+        lm['menu'] = lmenu
+        lm.pack(side='right', padx=(0, 8))
+        TT.tip(lm, 'Language of the program: English, Español, Français or Português.')
 
         body = ttk.Frame(self)
         body.pack(fill='both', expand=True)
@@ -376,7 +504,7 @@ class App(tk.Tk):
         self._build_faces()
         self.kits = kitsui.KitsTab(self, self.tab_kits, dict(
             CARD=CARD, BORDER=BORDER, TEXT=TEXT, MUTED=MUTED, SUBTLE=SUBTLE, ACCENT=ACCENT, ACCENT_L=ACCENT_L,
-            WARN=WARN, ERR=ERR, OK=OK, FONT=FONT))
+            WARN=WARN, ERR=ERR, OK=OK, FONT=FONT, PREVIEW_BG=PREVIEW_BG))
 
         foot = tk.Frame(self, bg=CARD)
         foot.pack(fill='x', side='bottom', before=self._body)
@@ -390,19 +518,21 @@ class App(tk.Tk):
             except Exception:
                 continue
             self._foot_logos.append(img)
-            lg = tk.Label(foot, image=img, bg=CARD, bd=0)
+            # the logos are made for a white background: in dark mode they sit on a light chip
+            lbg = LOGO_BG if MODE == 'dark' else CARD
+            lg = tk.Label(foot, image=img, bg=lbg, bd=0, padx=4 if MODE == 'dark' else 0)
             lg.pack(side='right', padx=(0, 12), pady=3)
             TT.tip(lg, 'Made in Kenya' if f == 'made_in_kenya' else 'Magical Kenya')
         ttk.Label(foot, textvariable=self.status, style='Status.TLabel', anchor='w').pack(side='left', fill='x', expand=True)
 
     def _placeholder(self, entry, var, text):
-        def show(_=None):
+        def show(_e=None):
             if not var.get():
                 entry.configure(foreground=SUBTLE)
-                var.set(text)
+                var.set(_(text))
                 entry._ph = True
 
-        def hide(_=None):
+        def hide(_e=None):
             if getattr(entry, '_ph', False):
                 entry._ph = False
                 var.set('')
@@ -413,7 +543,7 @@ class App(tk.Tk):
 
     def _filter_text(self):
         fe_text = self.filter.get()
-        return '' if fe_text == 'Filter teams…' else fe_text.lower()
+        return '' if fe_text in ('Filter teams…', _('Filter teams…')) else fe_text.lower()
 
     # ------------------------------------------------------------ squad tab
     def _build_squad(self):
@@ -426,16 +556,21 @@ class App(tk.Tk):
                  'nat': 'Nation', 'face': 'Face',
                  'pid': 'Player ID', 'note': 'Source'}
         widths = {'num': 40, 'name': 190, 'pos': 50, 'rating': 56, 'est': 70, 'age': 42, 'nat': 78, 'face': 60, 'pid': 88}
+        fm = tkfont.Font(family=FONT, size=10)
+        fh = tkfont.Font(family=FONT_SB, size=10)
+        widths['face'] = max(widths['face'], max(fm.measure(_(w)) for w in ('own', 'shared', 'generic')) + 14)
+        for c in cols:
+            widths[c] = max(widths[c], fh.measure(_(heads[c])) + 18)
         self.tree = ttk.Treeview(left, columns=cols, show='headings', selectmode='browse')
         for c in cols:
             self.tree.heading(c, text=heads[c], command=lambda c=c: self.sort_by(c))
             self.tree.column(c, width=widths[c], anchor='w' if c in ('name', 'note') else 'center',
                              stretch=c == 'name')
-        self.tree.tag_configure('odd', background='#FAFBFD')
+        self.tree.tag_configure('odd', background=ROW_ALT)
         self.tree.tag_configure('gold', foreground=GOLD)
         self.tree.tag_configure('good', foreground=ACCENT)
         self.tree.tag_configure('low', foreground=MUTED)
-        self.tree.tag_configure('sep', background='#F1F3F7', foreground=SUBTLE)
+        self.tree.tag_configure('sep', background=HOVER, foreground=SUBTLE)
         self.tree.bind('<Double-1>', lambda e: self.open_attributes())
         sb = ttk.Scrollbar(left, orient='vertical', command=self.tree.yview)
         self.tree.configure(yscrollcommand=sb.set)
@@ -456,7 +591,7 @@ class App(tk.Tk):
         ed = ttk.Frame(cv, style='Card.TFrame')
         win = cv.create_window(0, 0, window=ed, anchor='nw')
 
-        def _sync(_=None):
+        def _sync(_e=None):
             cv.configure(scrollregion=cv.bbox('all'))
             cv.itemconfigure(win, width=cv.winfo_width() - 6)
         ed.bind('<Configure>', _sync)
@@ -496,10 +631,11 @@ class App(tk.Tk):
         ttk.Spinbox(form, from_=150, to=210, textvariable=self.ev['height'], width=8).grid(row=r + 9, column=0, sticky='ew', padx=(0, 8))
         ttk.Spinbox(form, from_=45, to=120, textvariable=self.ev['weight'], width=8).grid(row=r + 9, column=1, sticky='ew')
         lab('Nationality', r + 10)
-        ttk.Combobox(form, values=F.COUNTRY_CHOICES, textvariable=self.ev['nat']).grid(row=r + 11, column=0, columnspan=2, sticky='ew')
+        self.nat_choices = i18n.Choices(F.COUNTRY_CHOICES)
+        ttk.Combobox(form, values=sorted(self.nat_choices.labels), textvariable=self.ev['nat']).grid(row=r + 11, column=0, columnspan=2, sticky='ew')
         lab('Stronger foot', r + 12)
         lab('Skin tone (0-15)', r + 12, 1)
-        ttk.Combobox(form, values=['Right', 'Left'], textvariable=self.ev['foot'], state='readonly', width=8).grid(row=r + 13, column=0, sticky='ew', padx=(0, 8))
+        ttk.Combobox(form, values=[_('Right'), _('Left')], textvariable=self.ev['foot'], state='readonly', width=8).grid(row=r + 13, column=0, sticky='ew', padx=(0, 8))
         ttk.Spinbox(form, from_=0, to=15, textvariable=self.ev['skin'], width=8).grid(row=r + 13, column=1, sticky='ew')
         lab('Player ID', r + 14)
         ttk.Entry(form, textvariable=self.ev['pid']).grid(row=r + 15, column=0, columnspan=2, sticky='ew')
@@ -651,7 +787,7 @@ class App(tk.Tk):
         self.rcur = {}
         heads = [('G', 'GK'), ('D', 'DEF'), ('M', 'MID'), ('F', 'FWD'), ('OVR', 'Team OVR'), ('cap', 'Max rating')]
         for j, (k, lbl) in enumerate(heads):
-            ttk.Label(wrap, text=lbl.upper(), style='Cap.TLabel').grid(row=2, column=j, sticky='w', padx=(0, 18))
+            ttk.Label(wrap, text=_(lbl).upper(), style='Cap.TLabel').grid(row=2, column=j, sticky='w', padx=(0, 18))
             ttk.Spinbox(wrap, from_=40, to=99, increment=1, textvariable=self.rv[k], width=8).grid(row=3, column=j, sticky='w', padx=(0, 18), pady=(2, 2))
             self.rcur[k] = ttk.Label(wrap, text='', style='Muted.TLabel')
             self.rcur[k].grid(row=4, column=j, sticky='w')
@@ -661,7 +797,7 @@ class App(tk.Tk):
         ttk.Radiobutton(wrap, text='Use a fresh, even spread (±4 around the group target)',
                         variable=self.keep_spread, value=False).grid(row=6, column=0, columnspan=4, sticky='w')
         ttk.Label(wrap, text='FIXED RATINGS (one per line:  NAME = rating)', style='Cap.TLabel').grid(row=7, column=0, columnspan=6, sticky='w', pady=(18, 4))
-        self.fixed_txt = tk.Text(wrap, height=4, width=60, relief='flat', font=(FONT, 10), bg='#FAFBFD',
+        self.fixed_txt = tk.Text(wrap, height=4, width=60, relief='flat', font=(FONT, 10), bg=ROW_ALT,
                                  highlightthickness=1, highlightbackground=BORDER, highlightcolor=ACCENT)
         self.fixed_txt.grid(row=8, column=0, columnspan=6, sticky='w')
         sp = self.cfg.get('special_players', {})
@@ -831,7 +967,7 @@ class App(tk.Tk):
         if self.team and self.team.path in self.season_files and tr.exists(self.team.path):
             tr.selection_set(self.team.path)
 
-    def on_side_select(self, _=None):
+    def on_side_select(self, _e=None):
         sel = self.side_tree.selection()
         if not sel or (self.team and sel[0] == self.team.path):
             return
@@ -986,7 +1122,7 @@ class App(tk.Tk):
         elif self.nb.select() == str(self.tab_kits):
             self.kits.redraw()
 
-    def on_select(self, _=None):
+    def on_select(self, _e=None):
         sel = self.tree.selection()
         if not sel or not self.team:
             return
@@ -994,14 +1130,14 @@ class App(tk.Tk):
         p = self.team.players[self.sel_index]
         self.ed_title.config(text=p.name.title() or '(no name)')
         vals = dict(name=p.name, shirt=p.shirt_name, num=p.number, pos=p.pos, rating='%.0f' % p.rating,
-                    age=p.age, height=p.height, weight=p.weight, pid=p.pid, nat=F.country_label(p.nationality),
-                    foot='Left' if F.get(p, 'strongerFoot') else 'Right', skin=F.get(p, 'skin'))
+                    age=p.age, height=p.height, weight=p.weight, pid=p.pid, nat=_(F.country_label(p.nationality)),
+                    foot=_('Left') if F.get(p, 'strongerFoot') else _('Right'), skin=F.get(p, 'skin'))
         for k, v in vals.items():
             self.ev[k].set(str(v))
         self.ed_hint.config(text='Slot %d · estimated game OVR %.0f · %s' % (
             self.sel_index + 1, F.est_overall(p), p.note or 'from file'))
 
-    def apply_team_fields(self, _=None):
+    def apply_team_fields(self, _e=None):
         if not self.team:
             return
         n, s = self.v_tname.get().strip(), self.v_tshort.get().strip().upper()[:3]
@@ -1042,10 +1178,10 @@ class App(tk.Tk):
         if pid != p.pid:
             p.pid = pid
         p.age, p.height, p.weight = age, ht, wt
-        cid = F.country_id(self.ev['nat'].get())
+        cid = F.country_id(self.nat_choices.value(self.ev['nat'].get()))
         if cid:
             F.put(p, 'country', cid)
-        F.put(p, 'strongerFoot', 1 if self.ev['foot'].get() == 'Left' else 0)
+        F.put(p, 'strongerFoot', 1 if self.ev['foot'].get() in ('Left', _('Left')) else 0)
         if skin != F.get(p, 'skin'):
             F.put(p, 'skin', max(0, min(15, skin)))
         self.team.dirty = True
@@ -1190,7 +1326,7 @@ class App(tk.Tk):
         ttk.Label(bf, text='TEAM BADGE', style='Cap.TLabel').pack(anchor='w')
         bh = tk.Frame(bf, bg=BORDER)
         bh.pack(anchor='w', pady=(4, 6))
-        self.badge_big = tk.Label(bh, bg='#F6F7F9', width=150, height=150, bd=0)
+        self.badge_big = tk.Label(bh, bg=PREVIEW_BG, width=150, height=150, bd=0)
         self.badge_big.pack(padx=1, pady=1)
         self._badge_big_img = None
         self.badge_info = ttk.Label(bf, text='', style='Muted.TLabel', wraplength=280, justify='left')
@@ -1261,22 +1397,26 @@ class App(tk.Tk):
         if not t.path:
             messagebox.showinfo('Save the team first', 'Save this team as a .ted first, so the badge has a folder to go in.')
             return
-        f = filedialog.askopenfilename(title='Badge / logo PNG', filetypes=[('PNG image', '*.png')],
+        f = filedialog.askopenfilename(title='Badge / logo PNG',
+                                       filetypes=[('Picture (PNG, DDS, FTEX)', K.TEXTURE_TYPES), ('All files', '*.*')],
                                        initialdir=self.settings.get('badge_dir') or os.path.dirname(t.path))
         if not f:
             return
         self.settings['badge_dir'] = os.path.dirname(f)
         d = os.path.dirname(t.path)
-        name = os.path.basename(f) if os.path.normcase(os.path.dirname(f)) == os.path.normcase(d) else \
+        is_png = f.lower().endswith('.png')
+        name = os.path.basename(f) if (is_png and os.path.normcase(os.path.dirname(f)) == os.path.normcase(d)) else \
             '%s.png' % os.path.basename(d)
         if len(name.encode('utf8')) >= K.EMBLEM_LEN:
             name = 'emblem.png'
         dst = os.path.join(d, name)
         try:
-            if os.path.normcase(os.path.abspath(f)) != os.path.normcase(os.path.abspath(dst)):
+            if not is_png:
+                K.to_png(f, dst)
+            elif os.path.normcase(os.path.abspath(f)) != os.path.normcase(os.path.abspath(dst)):
                 import shutil
                 shutil.copyfile(f, dst)
-        except OSError as e:
+        except Exception as e:
             messagebox.showerror('Could not copy', str(e))
             return
         K.set_emblem_name(t, name)
@@ -1368,7 +1508,7 @@ class App(tk.Tk):
         teds = []
         for d in (rpath(self.cfg.get('reference_folder')), self.v_donor.get().strip()):
             if d and os.path.isdir(d):
-                for root, _, fs in os.walk(d):
+                for root, _d, fs in os.walk(d):
                     for f in fs:
                         if f.lower().endswith('.ted'):
                             try:
@@ -1523,7 +1663,7 @@ class App(tk.Tk):
 
     # ------------------------------------------------------------ misc
     def toast(self, msg, color=None):
-        self.status.set(msg)
+        self.status.set(_(msg))
 
     def _persist(self):
         self.settings['auto_lineup'] = self.auto_lineup.get()
@@ -1572,7 +1712,7 @@ class ImportDialog(tk.Toplevel):
         tg = ttk.Frame(w, style='Card.TFrame')
         tg.pack(fill='x', pady=(14, 0))
         for j, (k, lbl) in enumerate([('G', 'GK'), ('D', 'DEF'), ('M', 'MID'), ('F', 'FWD'), ('OVR', 'Team OVR'), ('cap', 'Max')]):
-            ttk.Label(tg, text=lbl.upper(), style='Cap.TLabel').grid(row=0, column=j, sticky='w', padx=(0, 12))
+            ttk.Label(tg, text=_(lbl).upper(), style='Cap.TLabel').grid(row=0, column=j, sticky='w', padx=(0, 12))
             ttk.Spinbox(tg, from_=40, to=99, textvariable=self.tv[k], width=7).grid(row=1, column=j, sticky='w', padx=(0, 12))
         a = app.team.averages()
         t = app.cfg_team()
@@ -1585,7 +1725,7 @@ class ImportDialog(tk.Toplevel):
         self.nat_only = tk.BooleanVar(value=False)
         ttk.Checkbutton(w, text='Only update nationalities (keep this squad, match players by name)',
                         variable=self.nat_only, command=self.preview).pack(anchor='w', pady=(4, 0))
-        self.prev = tk.Text(w, height=9, relief='flat', bg='#FAFBFD', font=(FONT, 9), highlightthickness=1,
+        self.prev = tk.Text(w, height=9, relief='flat', bg=ROW_ALT, font=(FONT, 9), highlightthickness=1,
                             highlightbackground=BORDER)
         self.prev.pack(fill='both', expand=True, pady=(12, 0))
         bb = ttk.Frame(w, style='Card.TFrame')
@@ -1775,20 +1915,20 @@ class BatchWindow(tk.Toplevel):
         self.tree.pack(side='left', fill='both', expand=True)
         sb.pack(side='left', fill='y')
         self.tree.bind('<Double-1>', self.edit_cell)
-        self.tree.tag_configure('odd', background='#FAFBFD')
+        self.tree.tag_configure('odd', background=ROW_ALT)
         side = ttk.Frame(mid, style='Card.TFrame', width=290)
         side.pack(side='left', fill='y', padx=(16, 0))
         side.pack_propagate(False)
-        ttk.Label(side, text='Double-click a cell to edit it.', style='Muted.TLabel').pack(anchor='w')
+        ttk.Label(side, text='Double-click a cell to edit it.', style='Muted.TLabel', wraplength=150, justify='left').pack(anchor='w')
         ttk.Button(side, text='Add team', command=self.add_row).pack(fill='x', pady=(8, 4))
         ttk.Button(side, text='Remove team', style='Danger.TButton', command=self.del_row).pack(fill='x')
-        ttk.Label(side, text='FIXED RATINGS  (NAME = rating)', style='Cap.TLabel').pack(anchor='w', pady=(14, 4))
-        self.sp = tk.Text(side, height=4, relief='flat', bg='#FAFBFD', font=(FONT, 9), highlightthickness=1,
+        ttk.Label(side, text='FIXED RATINGS  (NAME = rating)', style='Cap.TLabel', wraplength=150, justify='left').pack(anchor='w', pady=(14, 4))
+        self.sp = tk.Text(side, height=4, relief='flat', bg=ROW_ALT, font=(FONT, 9), highlightthickness=1,
                           highlightbackground=BORDER)
         self.sp.pack(fill='x')
         self.sp.insert('1.0', '\n'.join('%s = %s' % kv for kv in self.cfg.get('special_players', {}).items()))
-        ttk.Label(side, text='FORCED IDS  (NAME = player id)', style='Cap.TLabel').pack(anchor='w', pady=(10, 4))
-        self.mi = tk.Text(side, height=3, relief='flat', bg='#FAFBFD', font=(FONT, 9), highlightthickness=1,
+        ttk.Label(side, text='FORCED IDS  (NAME = player id)', style='Cap.TLabel', wraplength=150, justify='left').pack(anchor='w', pady=(10, 4))
+        self.mi = tk.Text(side, height=3, relief='flat', bg=ROW_ALT, font=(FONT, 9), highlightthickness=1,
                           highlightbackground=BORDER)
         self.mi.pack(fill='x')
         self.mi.insert('1.0', '\n'.join('%s = %s' % kv for kv in self.cfg.get('manual_ids', {}).items()))
@@ -1803,7 +1943,7 @@ class BatchWindow(tk.Toplevel):
         ttk.Button(bar, text='Save settings', command=self.save_cfg).pack(side='right', padx=8)
         self.pb = ttk.Progressbar(bar, mode='indeterminate', length=200)
         self.pb.pack(side='left')
-        self.log = tk.Text(bot, height=7, relief='flat', bg='#0F172A', fg='#D1FAE5', font=('Consolas', 9),
+        self.log = tk.Text(bot, height=7, relief='flat', bg=CODE_BG, fg=CODE_FG, font=('Consolas', 9),
                            insertbackground='white', highlightthickness=0, padx=10, pady=8)
         self.log.pack(fill='both', expand=True, pady=(10, 0))
 
@@ -1846,7 +1986,7 @@ class BatchWindow(tk.Toplevel):
         ed.place(x=x, y=y, width=max(wd, 70), height=ht)
         ed.focus_set()
 
-        def commit(_=None):
+        def commit(_e=None):
             s = v.get().strip()
             if key in ('gk', 'def', 'mid', 'fwd', 'ovr'):
                 try:
@@ -1976,7 +2116,7 @@ class PasteDialog(tk.Toplevel):
         ttk.Label(w, text='Either a table copied from Excel or a web page (with a header row such as Player / '
                           'Position / Number / Age / Nationality), or one player per line, e.g. "10 John Doe CF 24".',
                   style='Muted.TLabel', wraplength=570).pack(anchor='w', pady=(2, 8))
-        self.txt = tk.Text(w, relief='flat', bg='#FAFBFD', font=(FONT, 10), highlightthickness=1,
+        self.txt = tk.Text(w, relief='flat', bg=ROW_ALT, font=(FONT, 10), highlightthickness=1,
                            highlightbackground=BORDER, highlightcolor=ACCENT)
         self.txt.pack(fill='both', expand=True)
         try:
@@ -2065,9 +2205,10 @@ class AttributesDialog(tk.Toplevel):
         nb.add(tpr, text='Style & condition')
         self.fv = {}
         style_i = F.get(player, 'playingStyle')
-        self.v_style = tk.StringVar(value=F.PLAYING_STYLES[style_i] if style_i < len(F.PLAYING_STYLES) else 'None')
+        self.style_choices = i18n.Choices(F.PLAYING_STYLES)
+        self.v_style = tk.StringVar(value=_(F.PLAYING_STYLES[style_i] if style_i < len(F.PLAYING_STYLES) else 'None'))
         ttk.Label(tpr, text='Playing style', style='Muted.TLabel').grid(row=0, column=0, sticky='w', padx=16, pady=(14, 4))
-        ttk.Combobox(tpr, values=F.PLAYING_STYLES, textvariable=self.v_style, state='readonly', width=26).grid(row=0, column=1, sticky='w', pady=(14, 4))
+        ttk.Combobox(tpr, values=self.style_choices.labels, textvariable=self.v_style, state='readonly', width=26).grid(row=0, column=1, sticky='w', pady=(14, 4))
         ttk.Button(tpr, text='Suggest for position', command=self.suggest_style).grid(row=0, column=2, sticky='w', padx=8, pady=(14, 4))
         rows = [('form', 'Form (1-8)'), ('injuryResistance', 'Injury resistance (1-3)'),
                 ('weakFootUsage', 'Weak foot usage (1-4)'), ('weakFootAccuracy', 'Weak foot accuracy (1-4)'),
@@ -2117,7 +2258,7 @@ class AttributesDialog(tk.Toplevel):
         self.update_live()
 
     def suggest_style(self):
-        self.v_style.set(F.PLAYING_STYLES[F.DEFAULT_STYLE[self.p.pos]])
+        self.v_style.set(_(F.PLAYING_STYLES[F.DEFAULT_STYLE[self.p.pos]]))
 
     def apply(self):
         q = self._tmp()
@@ -2127,7 +2268,7 @@ class AttributesDialog(tk.Toplevel):
         F.set_pos_rating(self.p, self.p.pos, 2)
         for (b, bit), v in self.kv.items():
             F.put_flag(self.p, b, bit, v.get())
-        F.put(self.p, 'playingStyle', F.PLAYING_STYLES.index(self.v_style.get()))
+        F.put(self.p, 'playingStyle', F.PLAYING_STYLES.index(self.style_choices.value(self.v_style.get())))
         for k, v in self.fv.items():
             try:
                 F.put(self.p, k, int(v.get()))
@@ -2153,8 +2294,13 @@ def main():
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('TEDStudio.App.1')
         except Exception:
             pass
-    app = App()
-    app.mainloop()
+    carry = None
+    while True:
+        app = App(carry)
+        app.mainloop()
+        carry = app._carry
+        if not carry:
+            break
 
 
 if __name__ == '__main__':

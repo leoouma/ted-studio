@@ -17,6 +17,7 @@ pdfmetrics.registerFont(TTFont('Sans', LD + 'LiberationSans-Regular.ttf'))
 pdfmetrics.registerFont(TTFont('Sans-Bold', LD + 'LiberationSans-Bold.ttf'))
 pdfmetrics.registerFont(TTFont('Sans-Oblique', LD + 'LiberationSans-Italic.ttf'))
 pdfmetrics.registerFont(TTFont('Mono', FD + 'DejaVuSansMono.ttf'))
+pdfmetrics.registerFont(TTFont('Sym', FD + 'DejaVuSans.ttf'))
 from reportlab.pdfbase.pdfmetrics import registerFontFamily
 registerFontFamily('Sans', normal='Sans', bold='Sans-Bold', italic='Sans-Oblique', boldItalic='Sans-Bold')
 
@@ -24,7 +25,7 @@ ACC = colors.HexColor('#0E7C66'); ACC_L = colors.HexColor('#E5F3EF'); TXT = colo
 MUT = colors.HexColor('#6B7280'); BRD = colors.HexColor('#E3E6EE'); WARNC = colors.HexColor('#B45309')
 WARN_L = colors.HexColor('#FEF3E2')
 SHOTS = '/tmp/shots15/'
-VERSION = '1.5'
+VERSION = '1.6'
 ICON = '/home/user/app/TedStudio/tedstudio/assets/icon_256.png'
 OUT = '/home/user/guide/out/TED Studio User Guide.pdf'
 
@@ -217,6 +218,8 @@ B(['Opens a whole season folder and lists every team file in it.',
    'Imports PNG kits into the team\'s kit slots and shows them on a 3D player.',
    'Shows the club badge and sets nationalities from a roster file, for one team or the whole season.',
    'Explains every button: hover over a button, tab or chip to see what it does.',
+   'Converts kits, badges and other textures between PNG, DDS and FTEX, the format the game reads.',
+   'Runs in English, Spanish, French or Portuguese, in light or dark colours.',
    'Exports teams to CSV or JSON and can decrypt or encrypt a .ted for hex editing.'])
 H2('Engines: Python and Rust')
 P('The interface is written in Python (tkinter, included with Python). A small Rust module called '
@@ -225,6 +228,8 @@ P('The interface is written in Python (tkinter, included with Python). A small R
   'The status bar at the bottom of the window says which engine is active.')
 H2('New in this version')
 TBL([['Version', 'What changed'],
+     ['1.6', '<b>Texture converter</b> (PNG, DDS and FTEX); the program in <b>English, Español, Français and Português</b>; '
+             '<b>dark mode</b>; kits and badges can be imported from DDS and FTEX as well as PNG.'],
      ['1.5', 'Tooltips: hover over any button, tab, checkbox, stat chip, the badge or a kit control to see what it does.'],
      ['1.4', '<b>TED Studio.exe</b> starts the program (no console window); <b>Create desktop shortcut.bat</b>; a new '
              'app icon; Magical Kenya and Made in Kenya logos at the bottom right; the status bar stays visible on small screens.'],
@@ -249,8 +254,9 @@ TBL([['Path', 'What it is'],
      ['Create desktop shortcut.bat', 'Run once to put a TED Studio shortcut (with the app icon) on your desktop.'],
      ['TedStudio.pyw', 'Starts the program from Python directly, if you prefer that to the .exe.'],
      ['teams_config.json', 'Batch-build settings: folders, roster file, per-team targets, fixed ratings, forced IDs.'],
-     ['settings.json', 'Created on first run: last season folder, auto-pick choice, donor folder.'],
-     ['tedstudio\\', 'The program: tedcore.py (file format), fields.py (extra fields, faces), batch.py, app.py.'],
+     ['settings.json', 'Created on first run: last season folder, auto-pick choice, donor folder, language, colours and converter settings.'],
+     ['tedstudio\\', 'The program: tedcore.py (file format), fields.py (extra fields, faces), batch.py, app.py, texconv.py (textures).'],
+     ['tedstudio\\locale\\', 'The Spanish, French and Portuguese texts (es.json, fr.json, pt.json).'],
      ['tedstudio\\native\\tedfast.pyd', 'The prebuilt Rust module for 64-bit Windows.'],
      ['tedstudio\\assets\\', 'The app icon and the Magical Kenya and Made in Kenya logos.'],
      ['rust\\tedfast\\', 'Source code of the Rust module; build_rust.bat rebuilds it.'],
@@ -275,7 +281,8 @@ BOX('Tip.', 'On screens 768 pixels high or smaller, the window opens maximised s
 H1('A tour of the main window')
 IMG('01_main', 'The main window with Gor Mahia loaded.')
 TBL([['Area', 'What it does'],
-     ['Top bar', '<b>Tools</b> menu, <b>Open season folder</b>, <b>Open .ted</b> and <b>Batch build season</b>.'],
+     ['Top bar', 'Language (<b>EN</b>, ES, FR, PT), the <font name="Sym">☾ / ☀</font> button for dark or light colours, the <b>Tools</b> menu, '
+                 '<b>Textures…</b> (the texture converter), <b>Open season folder</b>, <b>Open .ted</b> and <b>Batch build season</b>.'],
      ['Season sidebar (left)', 'Every team file in the open season folder. Click a team to open it. '
                                'Type in <i>Filter teams</i> to narrow the list.'],
      ['Team header', 'Team name (a dot after it means unsaved changes), team ID, stadium, coach and file name. '
@@ -471,7 +478,7 @@ P('The club badge shows next to the team name at the top of the window and, larg
   'likeliest logo PNG in the folder and says so.')
 IMG('21_badge', 'Team &amp; set pieces tab with the badge panel on the right.')
 B(['<b>Use this file</b> points the .ted at the logo that is shown.',
-   '<b>Change badge…</b> picks any PNG; it is copied into the team folder as "&lt;Team folder&gt;.png" and named in the .ted.',
+   '<b>Change badge…</b> picks any PNG (or a DDS, FTEX, JPG, BMP or TGA, which is turned into a PNG); it is copied into the team folder as "&lt;Team folder&gt;.png" and named in the .ted.',
    'Save to write the change. The Validation tab warns when the named badge file is missing.'])
 H2('Nationalities from a roster file')
 P('Roster files may carry a <b>Nationality</b> (or Country) column. ISO codes such as KEN, GHA, COD, COG and CIV, FIFA '
@@ -499,6 +506,9 @@ N(['Open the team and go to the <b>Kits</b> tab. The team must have been saved a
    'Each PNG is copied into the team folder as "&lt;Team&gt; p1.png" (for example "Gor Mahia p1.png"), the slot is '
    'pointed at it, and the shirt, shorts and sock colours are read from the picture.',
    'Check the 3D preview, then <b>Save</b> to write the .ted.'])
+P('Import team kits and Import PNG also accept <b>DDS and FTEX</b> textures (and JPG, BMP, TGA): TED Studio turns them '
+  'into a PNG in the team folder, because the .ted names a PNG. <b>To FTEX / DDS…</b> (under the preview) opens the '
+  'texture converter with the selected kit, for when you need the game-ready texture.')
 P('To change a single kit, select it and press <b>Import PNG…</b>. <b>Colours from PNG</b> reads the colours again; '
   'click a colour swatch to choose one yourself (the game keeps 64 shades per channel, so a colour can shift very '
   'slightly). <b>Collar</b> picks the collar model (1-16). <b>Add slot</b> creates a new player or goalkeeper kit '
@@ -525,6 +535,53 @@ BOX('Speed.', 'The Rust module draws a frame in about 30 ms, so dragging is smoo
 BOX('Missing PNGs.', 'Most 2026/27 clubs still name their 2021 kit files (for example Mara Sugar points at '
     '"Nzoia Sugar p1.png"), and those PNGs are not in the new team folders. The Validation tab now lists every kit '
     'whose PNG is missing; import the new kits to clear the warnings.', 'warn')
+
+# ================================================================ texture converter
+H1('Texture converter')
+P('PES 2021 reads kits, badges and other pictures as <b>FTEX</b> textures (inside the game\'s data packs) and many '
+  'tools work with <b>DDS</b>. The texture converter turns PNG, JPG, TGA and BMP pictures into DDS or FTEX, and DDS '
+  'or FTEX back into PNG. Open it with <b>Textures…</b> in the top bar, <b>Tools → Texture converter</b>, or '
+  '<b>To FTEX / DDS…</b> on the Kits tab.')
+IMG('24_converter', 'The texture converter with four files waiting: two PNGs, an FTEX and a DDS.')
+H2('Converting files')
+N(['Press <b>Add files…</b> (or <b>Add folder…</b> for every PNG, DDS and FTEX in a folder). Each file shows the '
+   'conversion it will get, its size and format.',
+   'Click a file to preview it on a checkerboard, which shows transparent parts.',
+   'Check the settings on the right (below). <i>Auto</i> turns pictures and DDS into FTEX, and FTEX into PNG.',
+   'Leave <b>Output folder</b> empty to write each new file next to its original, or pick a folder.',
+   'Press <b>Convert</b>. Files are converted side by side; the Status column and the bar show progress. '
+   '<b>Log</b> shows the details and <b>Open output folder</b> opens the result.'])
+IMG('25_converter_done', 'After converting: every row says Done.')
+H2('Settings')
+TBL([['Setting', 'What it does'],
+     ['Operation', 'Auto, or one fixed conversion: PNG → FTEX, PNG/JPG/TGA → DDS, DDS → PNG, DDS → FTEX, FTEX → DDS, FTEX → PNG.'],
+     ['DDS format', '<b>DXT5 / BC3</b> keeps transparency and suits kits and badges (the default). <b>DXT1 / BC1</b> is half '
+                    'the size without transparency; <b>BC1a</b> has on/off transparency. Also DXT3, BC4, BC5 and uncompressed '
+                    'RGBA, and normal-map variants (BC3n, BC1n) for _nrm textures.'],
+     ['FTEX type', 'Diffuse for kits, badges and most pictures; Normal for normal maps (Auto picks Normal for names '
+                   'ending in _nrm, _normal or _n); Material and Cube for special textures.'],
+     ['Alpha', '<b>Keep as is</b>, <b>Make opaque</b>, or <b>Use PNG mask</b>: the transparency (or brightness) of the '
+               'mask picture becomes the transparency of every converted file.'],
+     ['Generate mipmaps', 'Adds the smaller copies the game shows at a distance. Leave it on.'],
+     ['Fast compression', 'Quicker, with a slightly lower quality.'],
+     ['Also save the DDS', 'Keeps the DDS made on the way to an FTEX.']],
+    [0.24, 0.76])
+BOX('Engines.', 'With the Rust module a 2048-pixel kit becomes an FTEX in about half a second. Without it the '
+    'converter still works in pure Python, only slower, and cannot read JPG or BC7 textures. The bottom of the '
+    'settings column says which engine is in use.')
+BOX('Credit.', 'The converter\'s options follow PES Texture Converter 2.0.1 by Maker Dreamer, and the FTEX layout '
+    'follows FtexTool by Atvaark. TED Studio has its own code; neither program is included.')
+
+# ================================================================ languages and colours
+H1('Languages and dark mode')
+P('Every screen, message and tooltip is available in <b>English, Español, Français and Português</b>. Pick the '
+  'language with the <b>EN</b> button at the top. Country names, skills, playing styles and stats are translated too. '
+  'Player names, team names and position codes (GK, CB, CMF…) stay as they are in the game.')
+IMG('27_spanish', 'TED Studio in Spanish.')
+P('The <font name="Sym">☾</font> button switches to dark colours and <font name="Sym">☀</font> back to light. Changing the language or the colours '
+  'redraws the window straight away; the open team, with any unsaved changes, stays open. TED Studio remembers both '
+  'choices.')
+IMG('26_dark', 'Dark mode.')
 
 # ================================================================ 11 validation
 H1('Validation')
@@ -683,12 +740,18 @@ TBL([['Problem', 'What to do'],
      ['ID clash errors after copying teams', 'Two files in the season use the same player ID. Give one player a new ID (Add player creates unused IDs) and save.'],
      ['Kits tab says "No 3D model yet"', 'Press 3D model… and pick Okarin-Kit-Editor-0.7.4-win-x64.zip (or a PES kit .glb). The model is copied into TedStudio\\models once.'],
      ['A kit shows plain colours instead of the picture', 'The slot names a PNG that is not in the team folder. Select it and press Import PNG….'],
+     ['A converted FTEX looks wrong in the game', 'Use DXT5 / BC3 with mipmaps on and FTEX type Diffuse for kits and badges. '
+      'Normal maps need FTEX type Normal.'],
+     ['Some text does not fit in my language', 'Widen the window or maximise it; tell us which screen so the text can be shortened.'],
      ['I want the original file back', 'Use Revert before saving, or the .bak copy made the first time the file was saved.']],
     [0.38, 0.62])
 
 # ================================================================ version history
 H1('Appendix: version history')
 TBL([['Version', 'Changes'],
+     ['1.6', 'Texture converter (PNG, JPG, TGA, BMP, DDS and FTEX; nine DDS formats; mipmaps, alpha options, FTEX types, '
+             'batch conversion with preview and log); English, Spanish, French and Portuguese with a language button; '
+             'dark mode; kits and badges from DDS or FTEX; Rust tedfast 1.2 with fast texture compression.'],
      ['1.5', 'Tooltips on buttons, tabs, checkboxes, stat chips, the badge and the kit controls.'],
      ['1.4', 'TED Studio.exe launcher and Create desktop shortcut.bat; new app icon on the window, taskbar, dialogs and '
              'the exe; Magical Kenya and Made in Kenya logos at the bottom right; status bar always visible on small screens.'],
@@ -720,10 +783,17 @@ H2('Rebuilding the Rust module')
 N(['Install Rust from rustup.rs (and the Visual Studio C++ build tools it asks for).',
    'Double-click <b>build_rust.bat</b>. It builds rust\\tedfast and copies the result to tedstudio\\native\\tedfast.pyd.',
    'Restart TED Studio and check the status bar.'])
+H2('FTEX textures')
+P('An FTEX file starts with a 64-byte header (magic FTEX, version 2.03, pixel format, width, height, mipmap count, '
+  'texture type), then 16 bytes per mipmap level. Each level is split into chunks of up to 16 KB that are '
+  'zlib-compressed. TED Studio writes every level into the .ftex itself (no separate .ftexs files) and reads files '
+  'that use .ftexs too.')
 H2('Credits')
 P('The extra player fields, the game-OVR estimate and the face-checking approach follow the open TEditor layout as '
   'shipped in TED Tool v1.0. The kit preview follows the PES 2021 kit texture layout and model part names used by '
-  'Okarin Kit Editor 0.7.4 (GPL-3.0); no code or model from it is included. TED Studio is an unofficial tool and is not affiliated with Konami.')
+  'Okarin Kit Editor 0.7.4 (GPL-3.0); no code or model from it is included. The texture converter follows the options '
+  'of PES Texture Converter 2.0.1 (Maker Dreamer) and the FTEX format as documented by FtexTool (Atvaark, MIT); it uses '
+  'the Rust crates texpresso, bcdec_rs and image. TED Studio is an unofficial tool and is not affiliated with Konami.')
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 doc = Doc(OUT)

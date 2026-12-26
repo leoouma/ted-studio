@@ -3,9 +3,25 @@
 All releases of TED Studio, newest first. Downloads are on the
 [Releases page](https://github.com/leoouma/ted-studio/releases).
 
-- [1.5](#15) · [1.4](#14) · [1.3](#13) · [1.2](#12) · [1.1](#11) · [1.0](#10)
+- [1.6](#16) · [1.5](#15) · [1.4](#14) · [1.3](#13) · [1.2](#12) · [1.1](#11) · [1.0](#10)
 
 ---
+
+## 1.6
+
+**Texture converter, four languages and dark mode**
+
+- New **texture converter** (*Textures…*, *Tools → Texture converter*, or *To FTEX / DDS…* on the Kits tab):
+  - PNG, JPG, TGA and BMP → DDS or FTEX; DDS ↔ FTEX; DDS or FTEX → PNG.
+  - DDS formats DXT5/BC3, DXT1/BC1, BC1a, DXT3/BC2, BC4, BC5, RGBA and normal maps (BC3n, BC1n); reads BC7.
+  - FTEX types Diffuse, Material, Normal and Cube; mipmaps; alpha keep / opaque / PNG mask; keep the DDS.
+  - Add files or a whole folder, preview with a transparency checkerboard, convert side by side, conversion log.
+  - Command line: `python -m tedstudio.texconv`.
+- Kits and badges can be imported from DDS or FTEX (and JPG, BMP, TGA) as well as PNG.
+- The whole program in **English, Español, Français and Português**, with a language button at the top.
+- **Dark mode** (☾ / ☀ button). Changing language or colours keeps the open team and unsaved edits.
+- Rust tedfast 1.2: fast BC1-BC5 compression, BC7 decoding, PNG/JPEG reading and mipmap scaling.
+- The user guide has new chapters on the converter, languages and dark mode.
 
 ## 1.5
 
