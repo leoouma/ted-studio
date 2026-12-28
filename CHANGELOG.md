@@ -1,7 +1,7 @@
 # Changelog
 
 All releases of TED Studio, newest first. Downloads are on the
-[Releases page](https://github.com/leoouma/ted-studio/releases).
+[Releases page](https://github.com/peseafr/ted-studio/releases).
 
 - [1.6](#16) · [1.5](#15) · [1.4](#14) · [1.3](#13) · [1.2](#12) · [1.1](#11) · [1.0](#10)
 

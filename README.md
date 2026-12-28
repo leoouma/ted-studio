@@ -12,7 +12,7 @@ and Portuguese**, in light or dark colours.
 Python (tkinter) runs the interface; a small Rust module does the heavy lifting (file masking,
 season-wide ID scans, texture compression and the 3D kit preview).
 
-**Latest version: 1.6** · [Download](https://github.com/leoouma/ted-studio/releases/latest) ·
+**Latest version: 1.6** · [Download](https://github.com/peseafr/ted-studio/releases/latest) ·
 [User guide (PDF)](docs/TED-Studio-User-Guide.pdf) · [Changelog](CHANGELOG.md)
 
 ## Contents
@@ -44,7 +44,7 @@ season-wide ID scans, texture compression and the 3D kit preview).
 1. Install **Python 3.8 or newer** (64-bit) from [python.org](https://www.python.org/downloads/).
    It includes tkinter; nothing else is required.
 2. Download `TedStudio-<version>-win64.zip` from the
-   [latest release](https://github.com/leoouma/ted-studio/releases/latest) and unzip it.
+   [latest release](https://github.com/peseafr/ted-studio/releases/latest) and unzip it.
 3. Double-click **TED Studio.exe**. It finds your Python and opens the app without a console window
    (if Python is missing it tells you). Run **Create desktop shortcut.bat** once for a desktop icon.
 
